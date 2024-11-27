@@ -22,7 +22,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 interface Board {
   id: string;
   name: string;
@@ -33,7 +33,7 @@ const TOKEN =
   "YOUR_TRELLO_TOKEN";
 
 const Boards = () => {
-  const { data, error, isLoading } = useFetchData(
+  const { data, error, isLoading } = useFetchData<Board[] | null>(
     `https://api.trello.com/1/members/me/boards?fields=name,id,closed&key=${API_KEY}&token=${TOKEN}`
   );
   const [buttonsDisbaled, setButtonsDisabled] = useState(false);
@@ -45,11 +45,16 @@ const Boards = () => {
   );
   const navigate = useNavigate();
   const createBoardRef = useRef<HTMLInputElement | null>(null);
-
   useEffect(() => {
+    if (!data) {
+      return;
+    }
     setClosedBoards([...data.filter((board) => board.closed)]);
   }, [data]);
   useEffect(() => {
+    if (!data) {
+      return;
+    }
     setOpenBoards([...data.filter((board) => !board.closed)]);
   }, [data]);
 
@@ -162,12 +167,13 @@ const Boards = () => {
         <div className="flex flex-wrap gap-6 mt-5">
           {openBoards.map((board) => {
             return (
-              <div
+              <Link
+                to={`/${board.id}`}
                 key={board.id}
                 className="max-h-20 w-1/6 bg-secondary text-secondary-foreground rounded-md px-3 py-3 overflow-y-hidden truncate"
               >
                 {board.name}
-              </div>
+              </Link>
             );
           })}
           <Popover>
