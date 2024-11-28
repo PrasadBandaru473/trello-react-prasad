@@ -1,38 +1,36 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
-// Define the return type for the hook
 type UseFetchDataResult<T> = {
   data: T | null;
   error: Error | null;
   isLoading: boolean;
 };
 
-// Custom hook to fetch data
 function useFetchData<T>(url: string): UseFetchDataResult<T> {
-  const [data, setData] = useState<T | null>(null); // Start with null data
-  const [error, setError] = useState<Error | null>(null); // Handle errors
-  const [isLoading, setIsLoading] = useState<boolean>(true); // Loading state
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!url) return; // If no URL, return early
+    if (!url) return;
 
     const fetchData = async () => {
-      setIsLoading(true); // Start loading
+      setIsLoading(true);
       try {
-        const response = await axios.get<T>(url); // Fetch data and type it as T
-        setData(response.data); // Set the fetched data
+        const response = await axios.get<T>(url);
+        setData(response.data);
       } catch (err) {
-        setError(err instanceof Error ? err : new Error("Unknown error")); // Handle error
+        setError(err instanceof Error ? err : new Error("Unknown error"));
       } finally {
-        setIsLoading(false); // Stop loading
+        setIsLoading(false);
       }
     };
 
-    fetchData(); // Call fetch function
-  }, [url]); // Re-run when the URL changes
+    fetchData();
+  }, [url]);
 
-  return { data, error, isLoading }; // Return the state
+  return { data, error, isLoading };
 }
 
 export default useFetchData;
