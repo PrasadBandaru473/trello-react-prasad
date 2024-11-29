@@ -12,7 +12,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/Boards" />} />
           <Route path="/Boards" element={<Boards />} />
-          <Route path="/:boardId" element={<SingleBoard />} />
+          <Route path="/Boards/:boardId" element={<SingleBoard />} />
         </Routes>
       </section>
     </>

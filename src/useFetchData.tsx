@@ -7,7 +7,7 @@ type UseFetchDataResult<T> = {
   isLoading: boolean;
 };
 
-function useFetchData<T>(url: string): UseFetchDataResult<T> {
+function useFetchData<T>(url: string | null): UseFetchDataResult<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
