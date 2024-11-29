@@ -4,6 +4,7 @@ async function reOpenBoard(url: string, params: object) {
     const response = await axios.put(url, params);
     return response.data;
   } catch (err) {
+    console.log(err);
     return err;
   }
 }

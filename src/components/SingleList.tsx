@@ -21,12 +21,14 @@ interface ListProps {
   list: List;
   handleCloseList: (id: string) => void;
   buttonsDisbaled: boolean;
+  openCheckListPopUp: (e: React.MouseEvent<HTMLDivElement>, card: Card) => void;
 }
 
 interface Card {
   id: string;
   name: string;
   closed: boolean;
+  idList: string;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
@@ -37,13 +39,14 @@ const SingleList: FC<ListProps> = ({
   list,
   handleCloseList,
   buttonsDisbaled,
+  openCheckListPopUp,
 }) => {
-  const URL = `https://api.trello.com/1/lists/${list.id}/cards?fields=id,name&key=${API_KEY}&token=${TOKEN}`;
+  const URL = `https://api.trello.com/1/lists/${list.id}/cards?fields=id,name,idList,closed&key=${API_KEY}&token=${TOKEN}`;
   const { data, error, isLoading } = useFetchData<Card[]>(URL);
-  const [isOpen, setIsOpen] = useState(false);
   const [createCardButton, setCreateCardButton] = useState(true);
   const [cards, setCards] = useState<Card[]>([]);
   const [dataChangingError, setDataChangingError] = useState<Error | null>();
+
   useEffect(() => {
     if (data) {
       setCards(data.filter((list) => !list.closed));
@@ -67,7 +70,6 @@ const SingleList: FC<ListProps> = ({
   }
 
   async function handleCreateCard(cardName: string) {
-    setIsOpen(false);
     const createdList = await createCard(cardName);
     if (createdList) {
       setCards((prevcards) => [...prevcards, createdList]);
@@ -103,7 +105,7 @@ const SingleList: FC<ListProps> = ({
               name={list?.name || ""}
               handleInputChange={handleListNameChange}
               classes="!text-xl truncate"
-              textWidth={4}
+              textWidth={6}
               isFocus={false}
               children={""}
             />
@@ -116,20 +118,24 @@ const SingleList: FC<ListProps> = ({
               <Archive size={16} />
             </Button>
           </div>
-          <div className="flex flex-col gap-2 p-1">
+          <div className="flex flex-col gap-2">
             {cards?.map((card) => {
               return (
-                <div key={card.id} className="bg-background px-2 py-1 rounded-md">
-                  <SingleCard card={card} />
+                <div key={card.id} className="bg-background rounded-md">
+                  <SingleCard
+                    card={card}
+                    openCheckListPopUp={openCheckListPopUp}
+                  />
                 </div>
               );
             })}
             <CreatePopOver
-              isOpen={isOpen}
-              setIsOpen={setIsOpen}
               handleCreate={handleCreateCard}
               createButton={createCardButton}
               setCreateButton={setCreateCardButton}
+              label="Card name"
+              placeholder="Enter Card name"
+              buttonText="Create new Card"
               children={
                 <div className="flex items-center gap-2 bg-background p-2 rounded-md">
                   <Plus />

@@ -30,7 +30,6 @@ const Boards = () => {
   );
   const [createBoardButton, setCreateBoardButton] = useState(true);
 
-  const [isOpen, setIsOpen] = useState(false);
 
   const navigate = useNavigate();
 
@@ -60,9 +59,8 @@ const Boards = () => {
 
     try {
       setCreateBoardButton(true);
-      setIsOpen(false);
       const response = await axios.post<Board>(url, null, { params });
-      navigate(`/${response.data.id}`);
+      navigate(`/Boards/${response.data.id}`);
       return response.data;
     } catch (error) {
       console.error(
@@ -129,7 +127,7 @@ const Boards = () => {
           {openBoards.map((board) => {
             return (
               <Link
-                to={`/${board.id}`}
+                to={`/Boards/${board.id}`}
                 key={board.id}
                 className="max-h-20 w-1/6 bg-secondary text-secondary-foreground rounded-md px-3 py-3 overflow-y-hidden truncate"
               >
@@ -139,11 +137,12 @@ const Boards = () => {
           })}
           <div className="max-h-20 flex px-3 py-3 w-1/6 bg-primary text-primary-foreground rounded-md overflow-y-hidden truncate">
             <CreatePopOver
-              isOpen={isOpen}
-              setIsOpen={setIsOpen}
               handleCreate={createBoard}
               createButton={createBoardButton}
               setCreateButton={setCreateBoardButton}
+              label="Board name"
+              placeholder = "Enter Board name"
+              buttonText = "Create new Board"
               children={
                 <div className="flex gap-2 items-center justify-center">
                   <Plus /> Create board

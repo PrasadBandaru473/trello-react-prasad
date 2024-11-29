@@ -6,27 +6,29 @@ import {
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 interface PopOverProps {
-  isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
   handleCreate: (value: string) => void;
   createButton: boolean;
   setCreateButton: (disable: boolean) => void;
+  label: string;
+  placeholder: string;
+  buttonText: string;
   children: React.ReactNode;
 }
 
 const CreatePopOver = ({
-  isOpen,
-  setIsOpen,
   handleCreate,
   createButton,
   setCreateButton,
+  label,
+  placeholder,
+  buttonText,
   children,
 }: PopOverProps) => {
   const createInputRef = useRef<HTMLInputElement | null>(null);
-
+  const [isOpen, setIsOpen] = useState(false);
   function handleInputChange() {
     if (createInputRef.current && createInputRef.current.value.length > 3) {
       setCreateButton(false);
@@ -35,17 +37,24 @@ const CreatePopOver = ({
     }
   }
 
+  function handleClick() {
+    if (createInputRef.current) {
+      handleCreate(createInputRef.current.value);
+      setIsOpen(false);
+    }
+  }
+
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger>
+    <Popover open={isOpen}>
+      <PopoverTrigger onClick={() => setIsOpen(!isOpen)}>
         {children}
       </PopoverTrigger>
-      <PopoverContent>
-        <Label htmlFor="cardTitle">Card name</Label>
+      <PopoverContent className="">
+        <Label htmlFor="cardTitle">{label}</Label>
         <Input
           id="cardTitle"
           type="text"
-          placeholder="Enter card name"
+          placeholder={placeholder}
           className="mt-1"
           ref={createInputRef}
           onChange={handleInputChange}
@@ -53,11 +62,9 @@ const CreatePopOver = ({
         <Button
           className="mt-5 w-full"
           disabled={createButton}
-          onClick={() =>
-            createInputRef.current && handleCreate(createInputRef.current.value)
-          }
+          onClick={handleClick}
         >
-          Create new card
+          {buttonText}
         </Button>
       </PopoverContent>
     </Popover>

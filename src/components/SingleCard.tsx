@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import React, { FC, useState } from "react";
 import { Pen } from "lucide-react";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";
@@ -7,20 +7,24 @@ interface Card {
   id: string;
   name: string;
   closed: boolean;
+  idList: string;
 }
+
 interface ListProps {
   card: Card;
+  openCheckListPopUp: (e: React.MouseEvent<HTMLDivElement>, card: Card) => void;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
   "YOUR_TRELLO_TOKEN";
 
-const SingleCard: FC<ListProps> = ({ card }) => {
+const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
   const [canModifyName, setCanModifyName] = useState(false);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
+
   async function handleCardNameChange(inputValue: string) {
     if (card.name === inputValue) {
       setCanModifyName(false);
@@ -33,7 +37,6 @@ const SingleCard: FC<ListProps> = ({ card }) => {
       }
     );
     setCanModifyName(false);
-    console.log(data);
     if (data instanceof Error) {
       setDataUpdatingError(data);
     }
@@ -43,17 +46,24 @@ const SingleCard: FC<ListProps> = ({ card }) => {
     return <div>Error occured {dataUpdatingError.message}</div>;
   }
   return (
-    <div className="flex items-center justify-between">
+    <div
+      className={`flex items-center justify-between border-[1px] ${
+        canModifyName && "border-primary"
+      } hover:border-[1px] rounded-md hover:border-primary p-1 user-none`}
+      onClick={(e) => openCheckListPopUp(e, card)}
+    >
       <ModifyName
         name={card.name}
         handleInputChange={handleCardNameChange}
-        classes={`${!canModifyName && "pointer-events-none"}`}
+        classes={`focus-visible:ring-0 ${
+          !canModifyName && "pointer-events-none"
+        }`}
         textWidth={0}
         isFocus={canModifyName}
         children={
           <Pen
             size={16}
-            onClick={() => setCanModifyName(true)}
+            onClick={() => setCanModifyName((prev) => !prev)}
             className="cursor-pointer"
           />
         }

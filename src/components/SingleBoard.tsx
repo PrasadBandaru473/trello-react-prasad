@@ -3,7 +3,15 @@ import { Skeleton } from "./ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import updateData from "../updateData";
 import SingleList from "@/components/SingleList";
 import useFetchData from "@/useFetchData";
@@ -13,6 +21,7 @@ import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
 import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import deleteElement from "../deleteElement";
+import CheckList from "./CheckList";
 
 interface List {
   id: string;
@@ -28,9 +37,40 @@ interface Board {
   closed: boolean;
 }
 
+interface Card {
+  id: string;
+  name: string;
+  closed: boolean;
+  idList: string;
+}
+
+interface ChecklistItem {
+  id: string;
+  name: string;
+  nameData: {
+    emoji: Record<string, unknown>; // Assuming `emoji` is an object, you can define it more precisely if needed
+  };
+  pos: number;
+  state: "incomplete" | "complete"; // Assuming state can be one of these values
+  due: string | null; // Could be a date string or null if no due date
+  dueReminder: number;
+  idMember: string | null; // Assuming idMember is a string or null
+  idChecklist: string;
+}
+
+interface Checklist {
+  id: string;
+  name: string;
+  idBoard: string;
+  idCard: string;
+  pos: number;
+  checkItems: ChecklistItem[];
+}
+
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
   "YOUR_TRELLO_TOKEN";
+
 const SingleBoard = () => {
   const boardId = useParams().boardId;
   const boardURL = `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`;
@@ -45,8 +85,36 @@ const SingleBoard = () => {
   const [closedLists, setClosedLists] = useState<List[]>([]);
   const [dataChangingError, setDataChangingError] = useState<Error | null>();
   const [buttonsDisbaled, setButtonsDisabled] = useState(false);
-  const [isOpen, setIsOpen] = useState(false); // State to control Popover visibility
+  const [checkListPopUp, setCheckListPopUp] = useState(false);
+  const [checkListPopUpList, setCheckListPopUpList] = useState<
+    List | undefined
+  >(undefined);
+  const [checkListPopUpCard, setCheckListPopUpCard] = useState<
+    Card | undefined
+  >(undefined);
   const navigate = useNavigate();
+  const checkListsURL = `https://api.trello.com/1/cards/${checkListPopUpCard?.id}/checklists?key=${API_KEY}&token=${TOKEN}`;
+  const { data: checkListOnCard, error: checkListError } = useFetchData<
+    Checklist[] | null
+  >(checkListPopUpCard?.id ? checkListsURL : null);
+  const [checkLists, setCheckLists] = useState<Checklist[]>([]);
+  useEffect(() => {
+    if (checkListOnCard) {
+      setCheckLists([...checkListOnCard]);
+    }
+  }, [checkListOnCard]);
+  function openCheckListPopUp(
+    e: React.MouseEvent<HTMLDivElement>,
+    card: Card,
+    list: List
+  ) {
+    if (e.target instanceof HTMLDivElement) {
+      setCheckListPopUp(true);
+      setCheckListPopUpList(list);
+      setCheckListPopUpCard(card);
+    }
+  }
+
   useEffect(() => {
     if (!data) {
       return;
@@ -62,6 +130,120 @@ const SingleBoard = () => {
   }, [data]);
 
   const [createListButton, setCreateListButton] = useState(true);
+
+  if (error) {
+    return <div>Error occured: {error.message}</div>;
+  }
+
+  if (boardError) {
+    return <div>Error occured: {boardError.message}</div>;
+  }
+
+  if (dataChangingError) {
+    return <div>Error occured: {dataChangingError.message}</div>;
+  }
+
+  return (
+    <>
+      <div className="mt-10">
+        <div className="flex justify-between">
+          <h1 className="font-bold text-xl">
+            {boardLoading || isLoading ? (
+              <Skeleton className="h-8 w-[250px]" />
+            ) : (
+              <ModifyName
+                name={boardData?.name || ""}
+                handleInputChange={handleBoardNameChange}
+                classes="!text-3xl"
+                textWidth={18}
+                isFocus={false}
+                children={""}
+              />
+            )}
+          </h1>
+          {closedLists.length !== 0 && (
+            <div>
+              <ClosedElementsPopUp<List>
+                buttonsDisbaled={buttonsDisbaled}
+                handleReopen={handleReopenList}
+                handleDelete={handleDeleteList}
+                ElementArray={closedLists}
+                heading="Closed Lists"
+              />
+            </div>
+          )}
+        </div>
+        {isLoading ? (
+          <Loading />
+        ) : (
+          <div>
+            <div className="flex items-start gap-2 mt-5 overflow-x-scroll scrollbar-hide">
+              {openLists?.map((list) => {
+                return (
+                  <SingleList
+                    key={list.id}
+                    list={list}
+                    handleCloseList={handleCloseList}
+                    buttonsDisbaled={buttonsDisbaled}
+                    openCheckListPopUp={(
+                      e: React.MouseEvent<HTMLDivElement>,
+                      card: Card
+                    ) => openCheckListPopUp(e, card, list)}
+                  />
+                );
+              })}
+
+              <CreatePopOver
+                handleCreate={handleCreateList}
+                createButton={createListButton}
+                setCreateButton={setCreateListButton}
+                label="List name"
+                placeholder="Enter list name"
+                buttonText="Create new list"
+                children={
+                  <div className="my-1 mx-3 bg-primary text-secondary mt-5 rounded-md p-2 min-w-56 h-fit flex gap-2 items-center">
+                    <Plus />
+                    <p className="font-bold">Add another List</p>
+                  </div>
+                }
+              />
+            </div>
+            <Separator className="my-5" />
+            <Button
+              onClick={() => boardId && handleCloseBoard(boardId)}
+              disabled={buttonsDisbaled}
+            >
+              Close Board
+            </Button>
+          </div>
+        )}
+      </div>
+      {checkListError ? (
+        <div>Error loading checklist: {checkListError.message}</div>
+      ) : (
+        <AlertDialog open={checkListPopUp}>
+          <AlertDialogContent className="select-none mt-40 !max-h-[80%] overflow-y-scroll scrollbar-hide">
+            <AlertDialogHeader className="flex w-full flex-row justify-between items-center">
+              <div>
+                <AlertDialogTitle>{checkListPopUpCard?.name}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  in list <strong>{checkListPopUpList?.name}</strong>
+                </AlertDialogDescription>
+              </div>
+              <AlertDialogCancel onClick={() => setCheckListPopUp(false)}>
+                <X />
+              </AlertDialogCancel>
+            </AlertDialogHeader>
+            <CheckList
+              checkLists={checkLists}
+              setCheckLists={setCheckLists}
+              checkListPopUpCardId={checkListPopUpCard?.id}
+            />
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
+  );
 
   async function createList(listName: string) {
     const url = `https://api.trello.com/1/boards/${boardId}/lists?name=${listName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
@@ -80,7 +262,6 @@ const SingleBoard = () => {
   }
 
   async function handleCreateList(listName: string) {
-    setIsOpen(false);
     const createdList = await createList(listName);
     if (createdList) {
       setOpenLists((prevLists) => [...prevLists, createdList]);
@@ -179,91 +360,6 @@ const SingleBoard = () => {
       setDataChangingError(data);
     }
   }
-
-  if (error) {
-    return <div>Error occured: {error.message}</div>;
-  }
-
-  if (boardError) {
-    return <div>Error occured: {boardError.message}</div>;
-  }
-
-  if (dataChangingError) {
-    return <div>Error occured: {dataChangingError.message}</div>;
-  }
-
-  return (
-    <>
-      <div className="mt-10">
-        <div className="flex justify-between">
-          <h1 className="font-bold text-xl">
-            {boardLoading || isLoading ? (
-              <Skeleton className="h-8 w-[250px]" />
-            ) : (
-              <ModifyName
-                name={boardData?.name || ""}
-                handleInputChange={handleBoardNameChange}
-                classes="!text-3xl"
-                textWidth={20}
-                isFocus={false}
-                children={""}
-              />
-            )}
-          </h1>
-          {closedLists.length !== 0 && (
-            <div>
-              <ClosedElementsPopUp<List>
-                buttonsDisbaled={buttonsDisbaled}
-                handleReopen={handleReopenList}
-                handleDelete={handleDeleteList}
-                ElementArray={closedLists}
-                heading="Closed Lists"
-              />
-            </div>
-          )}
-        </div>
-        {isLoading ? (
-          <Loading />
-        ) : (
-          <div>
-            <div className="flex items-start gap-2 mt-5 overflow-x-scroll scrollbar-hide">
-              {openLists?.map((list) => {
-                return (
-                  <SingleList
-                    key={list.id}
-                    list={list}
-                    handleCloseList={handleCloseList}
-                    buttonsDisbaled={buttonsDisbaled}
-                  />
-                );
-              })}
-
-              <CreatePopOver
-                isOpen={isOpen}
-                setIsOpen={setIsOpen}
-                handleCreate={handleCreateList}
-                createButton={createListButton}
-                setCreateButton={setCreateListButton}
-                children={
-                  <div className="my-1 mx-3 bg-primary text-secondary mt-5 rounded-md p-2 min-w-56 h-fit flex gap-2 items-center">
-                    <Plus />
-                    <p className="font-bold">Add another List</p>
-                  </div>
-                }
-              />
-            </div>
-            <Separator className="my-5" />
-            <Button
-              onClick={() => boardId && handleCloseBoard(boardId)}
-              disabled={buttonsDisbaled}
-            >
-              Close Board
-            </Button>
-          </div>
-        )}
-      </div>
-    </>
-  );
 };
 
 export default SingleBoard;
