@@ -53,59 +53,25 @@ const SingleList: FC<ListProps> = ({
     }
   }, [data]);
 
-  async function createCard(cardName: string) {
-    const url = `https://api.trello.com/1/cards?name=${cardName}&idList=${list.id}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
-    try {
-      setCreateCardButton(true);
-      const response = await axios.post<Card>(url);
-      return response.data;
-    } catch (error) {
-      console.error(
-        "Error creating Card:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
-    } finally {
-      setCreateCardButton(false);
-    }
-  }
-
-  async function handleCreateCard(cardName: string) {
-    const createdList = await createCard(cardName);
-    if (createdList) {
-      setCards((prevcards) => [...prevcards, createdList]);
-    }
-  }
-
-  async function handleListNameChange(inputValue: string) {
-    const data = await updateData(
-      `https://api.trello.com/1/lists/${list.id}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        name: inputValue,
-      }
-    );
-    if (data instanceof Error) {
-      setDataChangingError(data);
-    }
-  }
-
   if (error) {
     return <div>Error occured: {error.message}</div>;
   }
   if (dataChangingError) {
     return <div>Error occured: {dataChangingError.message}</div>;
   }
+
   return (
     <>
       {isLoading ? (
         <Loading />
       ) : (
-        <div className="my-10 mx-3 bg-secondary mt-5 rounded-md p-1 min-w-56 h-fit">
-          <div className="flex items-center justify-between p-3">
+        <div className="my-10 mx-3 bg-secondary mt-5 rounded-md p-1 lg:min-w-56 sm:min-w-40 md:min-w-48 h-fit">
+          <div className="flex items-center justify-between p-3 gap-2">
             <ModifyName
               name={list?.name || ""}
               handleInputChange={handleListNameChange}
               classes="!text-xl truncate"
-              textWidth={6}
+              textWidth={0}
               isFocus={false}
               children={""}
             />
@@ -148,6 +114,47 @@ const SingleList: FC<ListProps> = ({
       )}
     </>
   );
+
+  async function handleCreateCard(cardName: string) {
+    const url = `https://api.trello.com/1/cards?name=${cardName}&idList=${list.id}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
+    try {
+      setCreateCardButton(true);
+      const response = await axios.post<Card>(url);
+      const createdList = response.data;
+      if (createdList) {
+        setCards((prevcards) => [...prevcards, createdList]);
+      }
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error creating Card:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setCreateCardButton(false);
+    }
+  }
+
+  async function handleListNameChange(inputValue: string) {
+    try {
+      await updateData(
+        `https://api.trello.com/1/lists/${list.id}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          name: inputValue,
+        }
+      );
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error creating Card:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    }
+  }
 };
 
 export default SingleList;

@@ -48,13 +48,13 @@ interface ChecklistItem {
   id: string;
   name: string;
   nameData: {
-    emoji: Record<string, unknown>; // Assuming `emoji` is an object, you can define it more precisely if needed
+    emoji: Record<string, unknown>;
   };
   pos: number;
-  state: "incomplete" | "complete"; // Assuming state can be one of these values
-  due: string | null; // Could be a date string or null if no due date
+  state: "incomplete" | "complete";
+  due: string | null;
   dueReminder: number;
-  idMember: string | null; // Assuming idMember is a string or null
+  idMember: string | null;
   idChecklist: string;
 }
 
@@ -73,19 +73,22 @@ const TOKEN =
 
 const SingleBoard = () => {
   const boardId = useParams().boardId;
+  const ListURL = `https://api.trello.com/1/boards/${boardId}/lists?filter=all&key=${API_KEY}&token=${TOKEN}`;
   const boardURL = `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`;
   const {
     data: boardData,
     error: boardError,
     isLoading: boardLoading,
   } = useFetchData<Board>(boardURL);
-  const URL = `https://api.trello.com/1/boards/${boardId}/lists?filter=all&key=${API_KEY}&token=${TOKEN}`;
-  const { data, error, isLoading } = useFetchData<List[]>(URL);
+  const { data, error, isLoading } = useFetchData<List[]>(ListURL);
   const [openLists, setOpenLists] = useState<List[]>([]);
   const [closedLists, setClosedLists] = useState<List[]>([]);
+  const [createListButton, setCreateListButton] = useState(true);
   const [dataChangingError, setDataChangingError] = useState<Error | null>();
   const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const [checkListPopUp, setCheckListPopUp] = useState(false);
+  const [checkLists, setCheckLists] = useState<Checklist[]>([]);
+  const [showCompletedItems, setShowCompletedItems] = useState(false);
   const [checkListPopUpList, setCheckListPopUpList] = useState<
     List | undefined
   >(undefined);
@@ -97,12 +100,13 @@ const SingleBoard = () => {
   const { data: checkListOnCard, error: checkListError } = useFetchData<
     Checklist[] | null
   >(checkListPopUpCard?.id ? checkListsURL : null);
-  const [checkLists, setCheckLists] = useState<Checklist[]>([]);
+
   useEffect(() => {
     if (checkListOnCard) {
       setCheckLists([...checkListOnCard]);
     }
   }, [checkListOnCard]);
+
   function openCheckListPopUp(
     e: React.MouseEvent<HTMLDivElement>,
     card: Card,
@@ -119,17 +123,9 @@ const SingleBoard = () => {
     if (!data) {
       return;
     }
+    setOpenLists([...data.filter((board) => !board.closed)]);
     setClosedLists([...data.filter((board) => board.closed)]);
   }, [data]);
-
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-    setOpenLists([...data.filter((board) => !board.closed)]);
-  }, [data]);
-
-  const [createListButton, setCreateListButton] = useState(true);
 
   if (error) {
     return <div>Error occured: {error.message}</div>;
@@ -145,9 +141,9 @@ const SingleBoard = () => {
 
   return (
     <>
-      <div className="mt-10">
+      <div className="mt-10 xl:max-w-7xl lg:max-w-4xl">
         <div className="flex justify-between">
-          <h1 className="font-bold text-xl">
+          <h1 className="font-bold text-xl w-1/2">
             {boardLoading || isLoading ? (
               <Skeleton className="h-8 w-[250px]" />
             ) : (
@@ -176,8 +172,8 @@ const SingleBoard = () => {
         {isLoading ? (
           <Loading />
         ) : (
-          <div>
-            <div className="flex items-start gap-2 mt-5 overflow-x-scroll scrollbar-hide">
+          <div className="">
+            <div className="flex items-start gap-2 mt-5 overflow-x-scroll scrollbar-hide ">
               {openLists?.map((list) => {
                 return (
                   <SingleList
@@ -218,15 +214,18 @@ const SingleBoard = () => {
           </div>
         )}
       </div>
+
       {checkListError ? (
         <div>Error loading checklist: {checkListError.message}</div>
       ) : (
         <AlertDialog open={checkListPopUp}>
           <AlertDialogContent className="select-none mt-40 !max-h-[80%] overflow-y-scroll scrollbar-hide">
-            <AlertDialogHeader className="flex w-full flex-row justify-between items-center">
-              <div>
-                <AlertDialogTitle>{checkListPopUpCard?.name}</AlertDialogTitle>
-                <AlertDialogDescription>
+            <AlertDialogHeader className="flex w-full flex-row justify-between items-center truncate">
+              <div className="max-w-sm overflow-hidden">
+                <AlertDialogTitle className="truncate">
+                  {checkListPopUpCard?.name}
+                </AlertDialogTitle>
+                <AlertDialogDescription className="truncate">
                   in list <strong>{checkListPopUpList?.name}</strong>
                 </AlertDialogDescription>
               </div>
@@ -238,6 +237,8 @@ const SingleBoard = () => {
               checkLists={checkLists}
               setCheckLists={setCheckLists}
               checkListPopUpCardId={checkListPopUpCard?.id}
+              setShowCompletedItems={setShowCompletedItems}
+              showCompletedItems={showCompletedItems}
             />
           </AlertDialogContent>
         </AlertDialog>
@@ -245,13 +246,16 @@ const SingleBoard = () => {
     </>
   );
 
-  async function createList(listName: string) {
+  async function handleCreateList(listName: string) {
     const url = `https://api.trello.com/1/boards/${boardId}/lists?name=${listName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
     try {
       setCreateListButton(true);
       const response = await axios.post<List>(url);
-      return response.data;
+      setOpenLists((prevLists) => [...prevLists, response.data]);
     } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
       console.error(
         "Error creating List:",
         error instanceof Error ? error.message : new Error("Unknown Error")
@@ -261,103 +265,145 @@ const SingleBoard = () => {
     }
   }
 
-  async function handleCreateList(listName: string) {
-    const createdList = await createList(listName);
-    if (createdList) {
-      setOpenLists((prevLists) => [...prevLists, createdList]);
+  async function handleCloseList(listId: string) {
+    try {
+      setButtonsDisabled(true);
+      const data = await updateData(
+        `https://api.trello.com/1/lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          closed: true,
+        }
+      );
+      if (data) {
+        const closedList = openLists.find((list) => list.id === listId);
+        if (closedList) {
+          setOpenLists((prevOpenLists) => {
+            const newOpenLists = prevOpenLists.filter(
+              (list) => list.id !== listId
+            );
+            return newOpenLists;
+          });
+
+          setClosedLists((prevClosedLists) => {
+            const newClosedLists = [
+              ...prevClosedLists,
+              { ...closedList, closed: true },
+            ];
+            return newClosedLists;
+          });
+        }
+      }
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error closing List:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setButtonsDisabled(false);
     }
   }
 
-  async function handleCloseList(listId: string) {
-    setButtonsDisabled(true);
-    const data = await updateData(
-      `https://api.trello.com/1/lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        closed: true,
+  async function handleDeleteList(listId: string) {
+    try {
+      setButtonsDisabled(true);
+      const url = `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`;
+      const response = await deleteElement(url);
+      if (response === 200) {
+        setClosedLists((prevClosedLists) =>
+          prevClosedLists.filter((list) => list.id !== listId)
+        );
       }
-    );
-
-    const closedList = openLists.find((list) => list.id === listId);
-    if (closedList) {
-      setOpenLists((prevOpenLists) => {
-        const newOpenLists = prevOpenLists.filter((list) => list.id !== listId);
-        return newOpenLists;
-      });
-
-      setClosedLists((prevClosedLists) => {
-        const newClosedLists = [
-          ...prevClosedLists,
-          { ...closedList, closed: true },
-        ];
-        return newClosedLists;
-      });
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error deleting list:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setButtonsDisabled(false);
     }
-    setButtonsDisabled(false);
-    if (data && data instanceof Error) {
-      setDataChangingError(data);
-      return;
+  }
+
+  async function handleReopenList(listId: string) {
+    try {
+      setButtonsDisabled(true);
+      const data = await updateData(
+        `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          closed: false,
+        }
+      );
+      if (data) {
+        const reOpenedList = closedLists.find((list) => list.id === listId);
+        if (reOpenedList) {
+          setOpenLists((prevOpenLists) => [...prevOpenLists, reOpenedList]);
+          setClosedLists((prevClosedLists) =>
+            prevClosedLists.filter((list) => list.id !== listId)
+          );
+        }
+      }
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error reopening list:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setButtonsDisabled(false);
     }
   }
 
   async function handleCloseBoard(boardId: string) {
-    setButtonsDisabled(true);
-    const data = await updateData(
-      `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        closed: true,
-      }
-    );
-    setButtonsDisabled(false);
-    if (data instanceof Error) {
-      setDataChangingError(data);
-    }
-    navigate("/");
-  }
-
-  async function handleDeleteList(listId: string) {
-    setButtonsDisabled(true);
-    const url = `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`;
-    const response = await deleteElement(url);
-    setButtonsDisabled(false);
-    if (response instanceof Error) {
-      setDataChangingError(response);
-    }
-    setClosedLists((prevClosedLists) =>
-      prevClosedLists.filter((list) => list.id !== listId)
-    );
-    console.log(response);
-  }
-
-  async function handleReopenList(listId: string) {
-    setButtonsDisabled(true);
-    const data = await updateData(
-      `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        closed: false,
-      }
-    );
-    if (data instanceof Error) {
-      setDataChangingError(data);
-    }
-    setButtonsDisabled(false);
-    const reOpenedList = closedLists.find((list) => list.id === listId);
-    if (reOpenedList) {
-      setOpenLists((prevOpenLists) => [...prevOpenLists, reOpenedList]);
-      setClosedLists((prevClosedLists) =>
-        prevClosedLists.filter((list) => list.id !== listId)
+    try {
+      setButtonsDisabled(true);
+      const data = await updateData(
+        `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          closed: true,
+        }
       );
+      if (data) {
+        navigate("/");
+      }
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error closing Board:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setButtonsDisabled(false);
     }
   }
 
   async function handleBoardNameChange(inputValue: string) {
-    const data = await updateData(
-      `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        name: inputValue,
+    try {
+      const data = await updateData(
+        `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          name: inputValue,
+        }
+      );
+      if (data instanceof Error) {
+        setDataChangingError(data);
       }
-    );
-    if (data instanceof Error) {
-      setDataChangingError(data);
+    } catch (error) {
+      setDataChangingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error updating board name list:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
     }
   }
 };

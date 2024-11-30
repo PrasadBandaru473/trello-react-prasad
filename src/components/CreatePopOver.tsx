@@ -45,7 +45,7 @@ const CreatePopOver = ({
   }
 
   return (
-    <Popover open={isOpen}>
+    <Popover open={isOpen} onOpenChange={() => setIsOpen(!isOpen)}>
       <PopoverTrigger onClick={() => setIsOpen(!isOpen)}>
         {children}
       </PopoverTrigger>

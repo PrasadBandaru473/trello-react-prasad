@@ -2,7 +2,11 @@ import axios from "axios";
 async function reOpenBoard(url: string, params: object) {
   try {
     const response = await axios.put(url, params);
-    return response.data;
+    if (response.status === 200) {
+      return response.data;
+    } else {
+      return null;
+    }
   } catch (err) {
     console.log(err);
     return err;

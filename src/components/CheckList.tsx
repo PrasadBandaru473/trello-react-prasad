@@ -36,6 +36,10 @@ interface ChecklistProps {
   checkLists: Checklist[];
   setCheckLists: (checkList: Checklist[]) => void;
   checkListPopUpCardId: string | undefined;
+  showCompletedItems: boolean;
+  setShowCompletedItems: (
+    value: boolean | ((prevState: boolean) => boolean)
+  ) => void;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
@@ -46,8 +50,17 @@ const CheckList: FC<ChecklistProps> = ({
   checkLists,
   setCheckLists,
   checkListPopUpCardId,
+  showCompletedItems,
+  setShowCompletedItems,
 }) => {
   const [createListButton, setCreateChecklistButton] = useState(false);
+  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
+    null
+  );
+
+  if (dataUpdatingError) {
+    return <div>Error occured {dataUpdatingError.message}</div>;
+  }
 
   return !checkLists ? (
     <Loading />
@@ -66,27 +79,41 @@ const CheckList: FC<ChecklistProps> = ({
                     <CircleCheckBig size={18} />
                     <h2 className="text-xl">{checkList.name}</h2>
                   </div>
-                  <Button
-                    variant={"secondary"}
-                    className="px-3"
-                    onClick={() => handleDeleteChecklist(checkList.id)}
-                  >
-                    Delete
-                  </Button>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant={"outline"}
+                      className="px-2"
+                      onClick={() => setShowCompletedItems((prev) => !prev)}
+                    >
+                      Show completed items
+                    </Button>
+                    <Button
+                      variant={"secondary"}
+                      className="px-3"
+                      onClick={() => handleDeleteChecklist(checkList.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 </div>
+
                 <div className="flex items-center gap-2">
-                  <p className="text-sm">{progress}%</p>
+                  <p className="text-sm">{progress ? progress : 0}%</p>
                   <Progress value={progress} className="my-2 h-1" />
                 </div>
 
                 {checkLists[checkListIndex].checkItems?.map(
                   (item, checkItemIndex) => {
+                    if (!showCompletedItems && item.state === "complete") {
+                      return;
+                    }
                     return (
                       <div
                         key={item.id}
                         className="flex justify-between items-center"
                       >
-                        <div className="flex items-center space-x-3 my-3">
+                        <div className="flex items-center space-x-3 my-3 max-w-sm overflow-hidden">
                           <Checkbox
                             id="terms2"
                             checked={item.state === "complete"}
@@ -102,7 +129,7 @@ const CheckList: FC<ChecklistProps> = ({
                           />
                           <label
                             htmlFor="terms2"
-                            className={`text-sm font-medium leading-none ${
+                            className={` text-sm font-medium leading-none truncate ${
                               item.state === "complete" && "line-through"
                             } peer-disabled:cursor-not-allowed peer-disabled:opacity-70 data-[state=checked]:line-through`}
                           >
@@ -166,52 +193,26 @@ const CheckList: FC<ChecklistProps> = ({
     </>
   );
 
-  function getCheckedItemsCount(checklistIndex: number): number {
-    const checklist = checkLists[checklistIndex];
-    const checkedItems = checklist.checkItems.filter(
-      (item) => item.state === "complete"
-    );
-    return (
-      (checkedItems.length / checkLists[checklistIndex].checkItems.length) * 100
-    );
-  }
-
-  async function createChecklist(url: string) {
+  async function handleCreateCheckList(checklistName: string) {
+    const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
     try {
       setCreateChecklistButton(true);
       const response = await axios.post<Checklist>(url);
-      return response.data;
+      const createdCheckList = response.data;
+      if (createdCheckList) {
+        const newCheckList = checkLists;
+        setCheckLists([...newCheckList, createdCheckList]);
+      }
     } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
       console.error(
-        "Error creating List:",
+        "Error creating checklist:",
         error instanceof Error ? error.message : new Error("Unknown Error")
       );
     } finally {
       setCreateChecklistButton(false);
-    }
-  }
-
-  async function createCheckItem(url: string) {
-    try {
-      setCreateChecklistButton(true);
-      const response = await axios.post<ChecklistItem>(url);
-      return response.data;
-    } catch (error) {
-      console.error(
-        "Error creating List:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
-    } finally {
-      setCreateChecklistButton(false);
-    }
-  }
-
-  async function handleCreateCheckList(checklistName: string) {
-    const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
-    const createdCheckList = await createChecklist(url);
-    if (createdCheckList) {
-      const newCheckList = checkLists;
-      setCheckLists([...newCheckList, createdCheckList]);
     }
   }
 
@@ -222,7 +223,9 @@ const CheckList: FC<ChecklistProps> = ({
   ) {
     const url = `https://api.trello.com/1/checklists/${checklistId}/checkItems?name=${checkItemName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
     try {
-      const createdCheckItem = await createCheckItem(url);
+      setCreateChecklistButton(true);
+      const response = await axios.post<ChecklistItem>(url);
+      const createdCheckItem = response.data;
       if (createdCheckItem) {
         const newChecklist = [...checkLists];
         let newCheckListItems = [...newChecklist[checkListIndex].checkItems];
@@ -232,7 +235,15 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newChecklist]);
       }
     } catch (error) {
-      console.log(error);
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error creating checkitem:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setCreateChecklistButton(false);
     }
   }
 
@@ -243,6 +254,7 @@ const CheckList: FC<ChecklistProps> = ({
     checklistIndex: number,
     checkItemIndex: number
   ) {
+    const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
     try {
       const newCheckList = checkLists;
       const updatingState =
@@ -251,13 +263,18 @@ const CheckList: FC<ChecklistProps> = ({
           ? "incomplete"
           : "complete";
 
-      const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
       await updateData(url, { state: updatingState });
       newCheckList[checklistIndex].checkItems[checkItemIndex].state =
         updatingState;
       setCheckLists([...newCheckList]);
     } catch (error) {
-      console.log(error);
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error checking checkitem:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
     }
   }
 
@@ -270,10 +287,16 @@ const CheckList: FC<ChecklistProps> = ({
           (checklist) => checklist.id !== checklistId
         );
         setCheckLists([...newCheckLists]);
+        if (dataUpdatingError) {
+          return <div>Error occured {dataUpdatingError.message}</div>;
+        }
       }
     } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
       console.error(
-        "Error creating List:",
+        "Error deleting checklist:",
         error instanceof Error ? error.message : new Error("Unknown Error")
       );
     }
@@ -296,11 +319,24 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newChecklist]);
       }
     } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
       console.error(
-        "Error creating List:",
+        "Error deleting checkitem:",
         error instanceof Error ? error.message : new Error("Unknown Error")
       );
     }
+  }
+
+  function getCheckedItemsCount(checklistIndex: number): number {
+    const checklist = checkLists[checklistIndex];
+    const checkedItems = checklist.checkItems.filter(
+      (item) => item.state === "complete"
+    );
+    return (
+      (checkedItems.length / checkLists[checklistIndex].checkItems.length) * 100
+    );
   }
 };
 export default CheckList;

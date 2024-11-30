@@ -25,26 +25,10 @@ const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
     null
   );
 
-  async function handleCardNameChange(inputValue: string) {
-    if (card.name === inputValue) {
-      setCanModifyName(false);
-      return;
-    }
-    const data = await updateData(
-      `https://api.trello.com/1/cards/${card.id}?key=${API_KEY}&token=${TOKEN}`,
-      {
-        name: inputValue,
-      }
-    );
-    setCanModifyName(false);
-    if (data instanceof Error) {
-      setDataUpdatingError(data);
-    }
-  }
-
   if (dataUpdatingError) {
     return <div>Error occured {dataUpdatingError.message}</div>;
   }
+
   return (
     <div
       className={`flex items-center justify-between border-[1px] ${
@@ -70,6 +54,31 @@ const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
       />
     </div>
   );
+
+  async function handleCardNameChange(inputValue: string) {
+    if (card.name === inputValue) {
+      setCanModifyName(false);
+      return;
+    }
+    try {
+      await updateData(
+        `https://api.trello.com/1/cards/${card.id}?key=${API_KEY}&token=${TOKEN}`,
+        {
+          name: inputValue,
+        }
+      );
+    } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error creating Card:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    } finally {
+      setCanModifyName(false);
+    }
+  }
 };
 
 export default SingleCard;

@@ -51,7 +51,7 @@ const ClosedElementsPopUp = <T extends HasId>({
         <AlertDialogDescription />
         {ElementArray?.map((element) => {
           return (
-            <div key={element.id} className="flex justify-between max-w-full">
+            <div key={element.id} className="flex justify-between max-w-lg">
               <div className="bg-secondary w-1/2 text-secondary-foreground rounded-md px-3 py-3 overflow-y-hidden truncate">
                 {element?.name}
               </div>
