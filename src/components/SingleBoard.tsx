@@ -74,7 +74,7 @@ const TOKEN =
 const SingleBoard = () => {
   const boardId = useParams().boardId;
   const ListURL = `https://api.trello.com/1/boards/${boardId}/lists?filter=all&key=${API_KEY}&token=${TOKEN}`;
-  const boardURL = `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`;
+  const boardURL = `https://api.trello.com/1/boards/${boardId}?fields=name&key=${API_KEY}&token=${TOKEN}`;
   const {
     data: boardData,
     error: boardError,

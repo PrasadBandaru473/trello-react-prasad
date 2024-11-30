@@ -14,7 +14,6 @@ function useFetchData<T>(url: string | null): UseFetchDataResult<T> {
 
   useEffect(() => {
     if (!url) return;
-
     const fetchData = async () => {
       setIsLoading(true);
       try {
