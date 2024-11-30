@@ -106,6 +106,10 @@ const SingleBoard = () => {
   );
 
   useEffect(() => {
+    document.title = boardData ? boardData.name : "Unknown board";
+  }, [boardData]);
+
+  useEffect(() => {
     if (checkListOnCard) {
       setCheckLists([...checkListOnCard]);
     }

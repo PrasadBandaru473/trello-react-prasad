@@ -33,6 +33,10 @@ const Boards = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    document.title = "Your Boards";
+  },[])
+
+  useEffect(() => {
     if (!data) {
       return;
     }
