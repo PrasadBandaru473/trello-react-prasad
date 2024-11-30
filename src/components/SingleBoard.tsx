@@ -159,7 +159,7 @@ const SingleBoard = () => {
                 name={boardData?.name || ""}
                 handleInputChange={handleBoardNameChange}
                 classes="!text-3xl"
-                textWidth={18}
+                textWidth={20}
                 isFocus={false}
                 children={""}
               />
