@@ -83,8 +83,8 @@ const CheckList: FC<ChecklistProps> = ({
                       handleInputChange={(inputValue) =>
                         handleChecklistNameChange(
                           inputValue,
-                          checkListIndex,
-                          checkList.id
+                          checkList.id,
+                          checkListIndex
                         )
                       }
                       classes="!text-xl truncate w-1/2"
@@ -227,31 +227,6 @@ const CheckList: FC<ChecklistProps> = ({
     </>
   );
 
-  async function handleChecklistNameChange(
-    inputValue: string,
-    checkListIndex: number,
-    checklistId: string
-  ) {
-    const url = `https://api.trello.com/1/checklists/${checklistId}?name=${inputValue}&key=${API_KEY}&token=${TOKEN}`;
-    try {
-      const response = await axios.put<Checklist>(url);
-      const updatedChecklist = response.data;
-      if (updatedChecklist) {
-        const newCheckList = checkLists;
-        newCheckList[checkListIndex] = updatedChecklist;
-        setCheckLists([...newCheckList]);
-      }
-    } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error updating checklist:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
-    }
-  }
-
   async function handleCreateCheckList(checklistName: string) {
     const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
     try {
@@ -306,6 +281,31 @@ const CheckList: FC<ChecklistProps> = ({
     }
   }
 
+  async function handleChecklistNameChange(
+    inputValue: string,
+    checklistId: string,
+    checkListIndex: number
+  ) {
+    const url = `https://api.trello.com/1/checklists/${checklistId}?name=${inputValue}&key=${API_KEY}&token=${TOKEN}`;
+    try {
+      const response = await axios.put<Checklist>(url);
+      const updatedChecklist = response.data;
+      if (updatedChecklist) {
+        const newCheckList = checkLists;
+        newCheckList[checkListIndex] = updatedChecklist;
+        setCheckLists([...newCheckList]);
+      }
+    } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error updating checklist:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    }
+  }
+
   async function handleCheckItemNameChange(
     inputValue: string,
     itemId: string,
@@ -318,7 +318,6 @@ const CheckList: FC<ChecklistProps> = ({
     try {
       const newCheckList = checkLists;
       const reponse = await updateData(url, { name: inputValue });
-      console.log(reponse);
       if (reponse) {
         newCheckList[checklistIndex].checkItems[checkItemIndex] = reponse;
         setCheckLists([...newCheckList]);
