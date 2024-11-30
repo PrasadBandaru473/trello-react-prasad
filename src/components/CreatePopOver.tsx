@@ -29,6 +29,7 @@ const CreatePopOver = ({
 }: PopOverProps) => {
   const createInputRef = useRef<HTMLInputElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  
   function handleInputChange() {
     if (createInputRef.current && createInputRef.current.value.length > 3) {
       setCreateButton(false);
@@ -45,7 +46,7 @@ const CreatePopOver = ({
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={() => setIsOpen(!isOpen)}>
+    <Popover open={isOpen} onOpenChange={() => isOpen && setIsOpen(!isOpen)}>
       <PopoverTrigger onClick={() => setIsOpen(!isOpen)}>
         {children}
       </PopoverTrigger>

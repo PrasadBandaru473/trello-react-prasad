@@ -49,7 +49,7 @@ const Boards = () => {
   }
 
   return (
-    <div className="mt-10 lg:max-w-4xl">
+    <div className="mt-10 lg:max-w-4xl lg:w-screen">
       <div className="flex gap-2 items-center">
         <User />
         <h2 className="font-bold text-xl">Your Boards</h2>

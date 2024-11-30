@@ -97,9 +97,13 @@ const SingleBoard = () => {
   >(undefined);
   const navigate = useNavigate();
   const checkListsURL = `https://api.trello.com/1/cards/${checkListPopUpCard?.id}/checklists?key=${API_KEY}&token=${TOKEN}`;
-  const { data: checkListOnCard, error: checkListError } = useFetchData<
-    Checklist[] | null
-  >(checkListPopUpCard?.id ? checkListsURL : null);
+  const {
+    data: checkListOnCard,
+    isLoading: checkListLoading,
+    error: checkListError,
+  } = useFetchData<Checklist[] | null>(
+    checkListPopUpCard?.id ? checkListsURL : null
+  );
 
   useEffect(() => {
     if (checkListOnCard) {
@@ -141,7 +145,7 @@ const SingleBoard = () => {
 
   return (
     <>
-      <div className="mt-10 xl:max-w-7xl lg:max-w-4xl">
+      <div className="mt-10 xl:max-w-7xl lg:max-w-4xl lg:w-screen  lg:px-10">
         <div className="flex justify-between">
           <h1 className="font-bold text-xl w-1/2">
             {boardLoading || isLoading ? (
@@ -197,7 +201,7 @@ const SingleBoard = () => {
                 placeholder="Enter list name"
                 buttonText="Create new list"
                 children={
-                  <div className="my-1 mx-3 bg-primary text-secondary mt-5 rounded-md p-2 min-w-56 h-fit flex gap-2 items-center">
+                  <div className="my-1 mx-3 text-sm  bg-primary text-secondary mt-5 rounded-md p-2 lg:min-w-56 h-fit flex gap-2 items-center">
                     <Plus />
                     <p className="font-bold">Add another List</p>
                   </div>
@@ -233,13 +237,17 @@ const SingleBoard = () => {
                 <X />
               </AlertDialogCancel>
             </AlertDialogHeader>
-            <CheckList
-              checkLists={checkLists}
-              setCheckLists={setCheckLists}
-              checkListPopUpCardId={checkListPopUpCard?.id}
-              setShowCompletedItems={setShowCompletedItems}
-              showCompletedItems={showCompletedItems}
-            />
+            {checkListLoading ? (
+              <Loading />
+            ) : (
+              <CheckList
+                checkLists={checkLists}
+                setCheckLists={setCheckLists}
+                checkListPopUpCardId={checkListPopUpCard?.id}
+                setShowCompletedItems={setShowCompletedItems}
+                showCompletedItems={showCompletedItems}
+              />
+            )}
           </AlertDialogContent>
         </AlertDialog>
       )}

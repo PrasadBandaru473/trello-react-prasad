@@ -8,6 +8,7 @@ import CreatePopOver from "./CreatePopOver";
 import axios from "axios";
 import deleteElement from "../deleteElement";
 import updateData from "../updateData";
+import ModifyName from "./ModifyName";
 
 interface ChecklistItem {
   id: string;
@@ -77,7 +78,20 @@ const CheckList: FC<ChecklistProps> = ({
                 <div className="flex justify-between items-center my-2">
                   <div className="flex gap-2 items-center">
                     <CircleCheckBig size={18} />
-                    <h2 className="text-xl">{checkList.name}</h2>
+                    <ModifyName
+                      name={checkList.name || ""}
+                      handleInputChange={(inputValue) =>
+                        handleChecklistNameChange(
+                          inputValue,
+                          checkListIndex,
+                          checkList.id
+                        )
+                      }
+                      classes="!text-xl truncate w-1/2"
+                      textWidth={0}
+                      isFocus={false}
+                      children={""}
+                    />
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -86,7 +100,9 @@ const CheckList: FC<ChecklistProps> = ({
                       className="px-2"
                       onClick={() => setShowCompletedItems((prev) => !prev)}
                     >
-                      Show completed items
+                      {showCompletedItems
+                        ? "Hide completed items"
+                        : "Show completed items"}
                     </Button>
                     <Button
                       variant={"secondary"}
@@ -131,9 +147,25 @@ const CheckList: FC<ChecklistProps> = ({
                             htmlFor="terms2"
                             className={` text-sm font-medium leading-none truncate ${
                               item.state === "complete" && "line-through"
-                            } peer-disabled:cursor-not-allowed peer-disabled:opacity-70 data-[state=checked]:line-through`}
+                            } peer-disabled:cursor-not-allowed peer-disabled:opacity-70 p-1`}
                           >
-                            {item.name}
+                            <ModifyName
+                              name={item.name || ""}
+                              handleInputChange={(inputValue) =>
+                                handleCheckItemNameChange(
+                                  inputValue,
+                                  item.id,
+                                  checkList.id,
+                                  checkListPopUpCardId,
+                                  checkListIndex,
+                                  checkItemIndex
+                                )
+                              }
+                              classes="!text-xl truncate w-1/2"
+                              textWidth={0}
+                              isFocus={false}
+                              children={""}
+                            />
                           </label>
                         </div>
                         <Button
@@ -177,21 +209,48 @@ const CheckList: FC<ChecklistProps> = ({
           })
         )}
       </div>
-      <CreatePopOver
-        handleCreate={handleCreateCheckList}
-        createButton={createListButton}
-        setCreateButton={setCreateChecklistButton}
-        label="Checklist name"
-        placeholder="Enter checklist name"
-        buttonText="Create new checklist"
-        children={
-          <div className="my-1 bg-primary w-fit text-secondary mt-5 rounded-md p-2 h-fit flex gap-2 items-center">
-            <p className="font-bold">Add Checklist</p>
-          </div>
-        }
-      />
+      <div>
+        <CreatePopOver
+          handleCreate={handleCreateCheckList}
+          createButton={createListButton}
+          setCreateButton={setCreateChecklistButton}
+          label="Checklist name"
+          placeholder="Enter checklist name"
+          buttonText="Create new checklist"
+          children={
+            <div className="my-1 bg-primary w-fit text-secondary mt-5 rounded-md p-2 h-fit flex gap-2 items-center">
+              <p className="font-bold">Add Checklist</p>
+            </div>
+          }
+        />
+      </div>
     </>
   );
+
+  async function handleChecklistNameChange(
+    inputValue: string,
+    checkListIndex: number,
+    checklistId: string
+  ) {
+    const url = `https://api.trello.com/1/checklists/${checklistId}?name=${inputValue}&key=${API_KEY}&token=${TOKEN}`;
+    try {
+      const response = await axios.put<Checklist>(url);
+      const updatedChecklist = response.data;
+      if (updatedChecklist) {
+        const newCheckList = checkLists;
+        newCheckList[checkListIndex] = updatedChecklist;
+        setCheckLists([...newCheckList]);
+      }
+    } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error updating checklist:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
+    }
+  }
 
   async function handleCreateCheckList(checklistName: string) {
     const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
@@ -244,6 +303,34 @@ const CheckList: FC<ChecklistProps> = ({
       );
     } finally {
       setCreateChecklistButton(false);
+    }
+  }
+
+  async function handleCheckItemNameChange(
+    inputValue: string,
+    itemId: string,
+    checklistId: string,
+    cardId: string | undefined,
+    checklistIndex: number,
+    checkItemIndex: number
+  ) {
+    const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
+    try {
+      const newCheckList = checkLists;
+      const reponse = await updateData(url, { name: inputValue });
+      console.log(reponse);
+      if (reponse) {
+        newCheckList[checklistIndex].checkItems[checkItemIndex] = reponse;
+        setCheckLists([...newCheckList]);
+      }
+    } catch (error) {
+      setDataUpdatingError(
+        error instanceof Error ? error : new Error("Unknown Error")
+      );
+      console.error(
+        "Error checking checkitem:",
+        error instanceof Error ? error.message : new Error("Unknown Error")
+      );
     }
   }
 
@@ -334,7 +421,7 @@ const CheckList: FC<ChecklistProps> = ({
     const checkedItems = checklist.checkItems.filter(
       (item) => item.state === "complete"
     );
-    return (
+    return Math.round(
       (checkedItems.length / checkLists[checklistIndex].checkItems.length) * 100
     );
   }
