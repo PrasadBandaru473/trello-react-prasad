@@ -244,13 +244,24 @@ const SingleBoard = () => {
             {checkListLoading ? (
               <Loading />
             ) : (
-              <CheckList
-                checkLists={checkLists}
-                setCheckLists={setCheckLists}
-                checkListPopUpCardId={checkListPopUpCard?.id}
-                setShowCompletedItems={setShowCompletedItems}
-                showCompletedItems={showCompletedItems}
-              />
+              <div className="flex flex-col">
+                <Button
+                  variant={"outline"}
+                  className="px-2 self-end"
+                  onClick={() => setShowCompletedItems((prev) => !prev)}
+                >
+                  {showCompletedItems
+                    ? "Hide completed items"
+                    : "Show completed items"}
+                </Button>
+
+                <CheckList
+                  checkLists={checkLists}
+                  setCheckLists={setCheckLists}
+                  checkListPopUpCardId={checkListPopUpCard?.id}
+                  showCompletedItems={showCompletedItems}
+                />
+              </div>
             )}
           </AlertDialogContent>
         </AlertDialog>

@@ -38,9 +38,6 @@ interface ChecklistProps {
   setCheckLists: (checkList: Checklist[]) => void;
   checkListPopUpCardId: string | undefined;
   showCompletedItems: boolean;
-  setShowCompletedItems: (
-    value: boolean | ((prevState: boolean) => boolean)
-  ) => void;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
@@ -52,7 +49,6 @@ const CheckList: FC<ChecklistProps> = ({
   setCheckLists,
   checkListPopUpCardId,
   showCompletedItems,
-  setShowCompletedItems,
 }) => {
   const [createListButton, setCreateChecklistButton] = useState(false);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
@@ -95,15 +91,6 @@ const CheckList: FC<ChecklistProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Button
-                      variant={"outline"}
-                      className="px-2"
-                      onClick={() => setShowCompletedItems((prev) => !prev)}
-                    >
-                      {showCompletedItems
-                        ? "Hide completed items"
-                        : "Show completed items"}
-                    </Button>
                     <Button
                       variant={"secondary"}
                       className="px-3"
