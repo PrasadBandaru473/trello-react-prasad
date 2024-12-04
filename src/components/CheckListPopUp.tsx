@@ -14,26 +14,20 @@ import { Checklist } from "./Boards";
 import CheckList from "./CheckList";
 import useFetchData from "@/useFetchData";
 import Loading from "./Loading";
-
-const API_KEY = "YOUR_TRELLO_API_KEY";
-const TOKEN =
-  "YOUR_TRELLO_TOKEN";
+import { ToastDestructive } from "./Toast";
 
 const CheckListPopUp = () => {
   const { isCheckListPopUpOpen, closeCheckListPopUp, activeCard, activeList } =
     useOpenCheckListPopUp();
   const [showCompletedItems, setShowCompletedItems] = useState(false);
-  const checkListsURL = `https://api.trello.com/1/cards/${activeCard?.id}/checklists?key=${API_KEY}&token=${TOKEN}`;
+  const checkListsURL = `cards/${activeCard?.id}/checklists`;
   const {
     data: checkLists,
     isLoading: checkListLoading,
     error: checkListError,
     setData: setCheckLists,
   } = useFetchData<Checklist[] | null>(activeCard?.id ? checkListsURL : null);
-
-  if (checkListError) {
-    return <div>Error Occured: {checkListError.message}</div>;
-  }
+  const errorToastShown = checkListError;
 
   return (
     <AlertDialog open={isCheckListPopUpOpen}>
@@ -76,6 +70,7 @@ const CheckListPopUp = () => {
           </div>
         )}
       </AlertDialogContent>
+      <ToastDestructive errorMessage={errorToastShown} />
     </AlertDialog>
   );
 };

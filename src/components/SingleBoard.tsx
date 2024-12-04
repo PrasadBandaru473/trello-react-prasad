@@ -1,15 +1,15 @@
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Board, List } from "./Boards";
 import { Skeleton } from "./ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
-import { useState, useEffect, useMemo } from "react";
+import { ToastDestructive } from "./Toast";
 import { OpenCheckListPopUpProvider } from "./CheckListPopProvider";
 import { Plus } from "lucide-react";
-import { Board, List } from "./Boards";
 import updateData from "../updateData";
 import SingleList from "@/components/SingleList";
 import useFetchData from "@/useFetchData";
-import axios from "axios";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
@@ -17,15 +17,12 @@ import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import deleteElement from "../deleteElement";
 import CheckListPopUp from "./CheckListPopUp";
 import handleApiError from "@/HandleApiError";
-
-const API_KEY = "YOUR_TRELLO_API_KEY";
-const TOKEN =
-  "YOUR_TRELLO_TOKEN";
+import apiClient from "@/apiClient";
 
 const SingleBoard = () => {
   const boardId = useParams().boardId;
-  const ListURL = `https://api.trello.com/1/boards/${boardId}/lists?filter=all&key=${API_KEY}&token=${TOKEN}`;
-  const boardURL = `https://api.trello.com/1/boards/${boardId}?fields=name&key=${API_KEY}&token=${TOKEN}`;
+  const ListURL = `boards/${boardId}/lists?filter=all`;
+  const boardURL = `boards/${boardId}?fields=name`;
   const {
     data: boardData,
     error: boardError,
@@ -46,6 +43,7 @@ const SingleBoard = () => {
   );
   const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const navigate = useNavigate();
+  const errorToastShown = error || dataUpdatingError;
 
   useEffect(() => {
     document.title = boardData ? boardData.name : "Unknown board";
@@ -135,14 +133,15 @@ const SingleBoard = () => {
         )}
       </div>
       <CheckListPopUp />
+      <ToastDestructive errorMessage={errorToastShown} />
     </OpenCheckListPopUpProvider>
   );
 
   async function handleCreateList(listName: string) {
-    const url = `https://api.trello.com/1/boards/${boardId}/lists?name=${listName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
+    const url = `boards/${boardId}/lists?name=${listName}&pos=bottom`;
     try {
       setCreateListButton(true);
-      const response = await axios.post<List>(url);
+      const response = await apiClient.post<List>(url);
       const newLists = [...(data ? data : []), response.data];
       setData(newLists);
     } catch (error) {
@@ -155,12 +154,9 @@ const SingleBoard = () => {
   async function handleCloseList(listId: string) {
     try {
       setButtonsDisabled(true);
-      const response = await updateData(
-        `https://api.trello.com/1/lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          closed: true,
-        }
-      );
+      const response = await updateData(`lists/${listId}`, {
+        closed: true,
+      });
       if (response) {
         const newData = data
           ? [...data.map((list) => (listId === list.id ? response : list))]
@@ -177,7 +173,7 @@ const SingleBoard = () => {
   async function handleDeleteList(listId: string) {
     try {
       setButtonsDisabled(true);
-      const url = `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`;
+      const url = `Lists/${listId}`;
       const response = await deleteElement(url);
       if (response === 200) {
         setData(data ? data.filter((list) => listId !== list.id) : null);
@@ -192,12 +188,9 @@ const SingleBoard = () => {
   async function handleReopenList(listId: string) {
     try {
       setButtonsDisabled(true);
-      const response = await updateData(
-        `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          closed: false,
-        }
-      );
+      const response = await updateData(`Lists/${listId}`, {
+        closed: false,
+      });
       if (response) {
         const newData = data
           ? [...data.map((list) => (listId === list.id ? response : list))]
@@ -214,12 +207,9 @@ const SingleBoard = () => {
   async function handleCloseBoard(boardId: string) {
     try {
       setButtonsDisabled(true);
-      const response = await updateData(
-        `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          closed: true,
-        }
-      );
+      const response = await updateData(`boards/${boardId}`, {
+        closed: true,
+      });
       if (response) {
         navigate("/");
       }
@@ -232,12 +222,9 @@ const SingleBoard = () => {
 
   async function handleBoardNameChange(inputValue: string) {
     try {
-      await updateData(
-        `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          name: inputValue,
-        }
-      );
+      await updateData(`boards/${boardId}`, {
+        name: inputValue,
+      });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     }

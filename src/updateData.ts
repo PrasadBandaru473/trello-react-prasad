@@ -1,15 +1,10 @@
-import axios from "axios";
+import apiClient from "./apiClient";
 async function reOpenBoard(url: string, params: object) {
-  try {
-    const response = await axios.put(url, params);
-    if (response.status === 200) {
-      return response.data;
-    } else {
-      return null;
-    }
-  } catch (err) {
-    console.log(err);
-    return err;
+  const response = await apiClient.put(url, params);
+  if (response.status === 200) {
+    return response.data;
+  } else {
+    return null;
   }
 }
 

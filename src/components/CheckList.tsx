@@ -1,16 +1,17 @@
+import { Checklist, ChecklistItem } from "./Boards";
 import { FC, useState } from "react";
 import { CircleCheckBig } from "lucide-react";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ToastDestructive } from "./Toast";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
-import axios from "axios";
 import deleteElement from "../deleteElement";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";
 import handleApiError from "@/HandleApiError";
-import { Checklist, ChecklistItem } from "./Boards";
+import apiClient from "@/apiClient";
 
 interface ChecklistProps {
   checkLists: Checklist[] | null;
@@ -18,10 +19,6 @@ interface ChecklistProps {
   checkListPopUpCardId: string | undefined;
   showCompletedItems: boolean;
 }
-
-const API_KEY = "YOUR_TRELLO_API_KEY";
-const TOKEN =
-  "YOUR_TRELLO_TOKEN";
 
 const CheckList: FC<ChecklistProps> = ({
   checkLists,
@@ -33,10 +30,7 @@ const CheckList: FC<ChecklistProps> = ({
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
-
-  if (dataUpdatingError) {
-    return <div>Error occured {dataUpdatingError.message}</div>;
-  }
+  const errorToastShown = dataUpdatingError;
 
   return !checkLists ? (
     <Loading />
@@ -189,15 +183,16 @@ const CheckList: FC<ChecklistProps> = ({
             </div>
           }
         />
+        <ToastDestructive errorMessage={errorToastShown} />
       </div>
     </>
   );
 
   async function handleCreateCheckList(checklistName: string) {
-    const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
+    const url = `cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom`;
     try {
       setCreateChecklistButton(true);
-      const response = await axios.post<Checklist>(url);
+      const response = await apiClient.post<Checklist>(url);
       const createdCheckList = response.data;
       if (createdCheckList) {
         const newCheckList = [...(checkLists ? checkLists : []), response.data];
@@ -215,10 +210,10 @@ const CheckList: FC<ChecklistProps> = ({
     checklistId: string,
     checkListIndex: number
   ) {
-    const url = `https://api.trello.com/1/checklists/${checklistId}/checkItems?name=${checkItemName}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
+    const url = `checklists/${checklistId}/checkItems?name=${checkItemName}&pos=bottom`;
     try {
       setCreateChecklistButton(true);
-      const response = await axios.post<ChecklistItem>(url);
+      const response = await apiClient.post<ChecklistItem>(url);
       const createdCheckItem = response.data;
       if (createdCheckItem) {
         const newChecklist = [...(checkLists ? checkLists : [])];
@@ -240,9 +235,9 @@ const CheckList: FC<ChecklistProps> = ({
     checklistId: string,
     checkListIndex: number
   ) {
-    const url = `https://api.trello.com/1/checklists/${checklistId}?name=${inputValue}&key=${API_KEY}&token=${TOKEN}`;
+    const url = `checklists/${checklistId}?name=${inputValue}`;
     try {
-      const response = await axios.put<Checklist>(url);
+      const response = await apiClient.put<Checklist>(url);
       const updatedChecklist = response.data;
       if (updatedChecklist) {
         const newCheckList = [...(checkLists ? checkLists : [])];
@@ -262,7 +257,7 @@ const CheckList: FC<ChecklistProps> = ({
     checklistIndex: number,
     checkItemIndex: number
   ) {
-    const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
+    const url = `cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}`;
     try {
       const reponse = await updateData(url, { name: inputValue });
       if (reponse) {
@@ -284,7 +279,7 @@ const CheckList: FC<ChecklistProps> = ({
     checklistIndex: number,
     checkItemIndex: number
   ) {
-    const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
+    const url = `cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}`;
     try {
       const newCheckList = [...(checkLists ? checkLists : [])];
       const updatingState =
@@ -304,7 +299,7 @@ const CheckList: FC<ChecklistProps> = ({
   }
 
   async function handleDeleteChecklist(checklistId: string) {
-    const url = `https://api.trello.com/1/cards/${checkListPopUpCardId}/checklists/${checklistId}?key=${API_KEY}&token=${TOKEN}`;
+    const url = `cards/${checkListPopUpCardId}/checklists/${checklistId}`;
     try {
       const reponse = await deleteElement(url);
       if (reponse === 200) {
@@ -326,7 +321,7 @@ const CheckList: FC<ChecklistProps> = ({
     checkItemId: string,
     checkListIndex: number
   ) {
-    const url = `https://api.trello.com/1/checklists/${checklistId}/checkItems/${checkItemId}?key=${API_KEY}&token=${TOKEN}`;
+    const url = `checklists/${checklistId}/checkItems/${checkItemId}`;
     try {
       const response = await deleteElement(url);
       if (response === 200) {

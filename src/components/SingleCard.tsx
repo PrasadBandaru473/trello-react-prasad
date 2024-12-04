@@ -5,15 +5,12 @@ import ModifyName from "./ModifyName";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
 import handleApiError from "@/HandleApiError";
 import { Card, List } from "./Boards";
+import { ToastDestructive } from "./Toast";
 
 interface ListProps {
   card: Card;
   list: List;
 }
-
-const API_KEY = "YOUR_TRELLO_API_KEY";
-const TOKEN =
-  "YOUR_TRELLO_TOKEN";
 
 const SingleCard: FC<ListProps> = ({ card, list }) => {
   const [canModifyName, setCanModifyName] = useState(false);
@@ -21,10 +18,7 @@ const SingleCard: FC<ListProps> = ({ card, list }) => {
     null
   );
   const { openCheckListPopUp } = useOpenCheckListPopUp();
-
-  if (dataUpdatingError) {
-    return <div>Error occured {dataUpdatingError.message}</div>;
-  }
+  const errorToastShown = dataUpdatingError;
 
   return (
     <div
@@ -49,6 +43,7 @@ const SingleCard: FC<ListProps> = ({ card, list }) => {
           />
         }
       />
+      <ToastDestructive errorMessage={errorToastShown} />
     </div>
   );
 
@@ -58,12 +53,9 @@ const SingleCard: FC<ListProps> = ({ card, list }) => {
       return;
     }
     try {
-      await updateData(
-        `https://api.trello.com/1/cards/${card.id}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          name: inputValue,
-        }
-      );
+      await updateData(`cards/${card.id}`, {
+        name: inputValue,
+      });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {

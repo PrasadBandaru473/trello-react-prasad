@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import apiClient from "./apiClient";
 
 type UseFetchDataResult<T> = {
   data: T | null;
@@ -18,7 +18,7 @@ function useFetchData<T>(url: string | null): UseFetchDataResult<T> {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await axios.get<T>(url);
+        const response = await apiClient.get<T>(url);
         setData(response.data);
       } catch (err) {
         setError(err instanceof Error ? err : new Error("Unknown error"));

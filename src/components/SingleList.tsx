@@ -2,7 +2,6 @@ import { FC, useState } from "react";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import useFetchData from "@/useFetchData";
-import axios from "axios";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
@@ -10,6 +9,8 @@ import updateData from "../updateData";
 import SingleCard from "./SingleCard";
 import handleApiError from "@/HandleApiError";
 import { Card, List } from "./Boards";
+import { ToastDestructive } from "./Toast";
+import apiClient from "@/apiClient";
 
 interface ListProps {
   list: List;
@@ -17,28 +18,18 @@ interface ListProps {
   buttonsDisbaled: boolean;
 }
 
-const API_KEY = "YOUR_TRELLO_API_KEY";
-const TOKEN =
-  "YOUR_TRELLO_TOKEN";
-
 const SingleList: FC<ListProps> = ({
   list,
   handleCloseList,
   buttonsDisbaled,
 }) => {
-  const URL = `https://api.trello.com/1/lists/${list.id}/cards?fields=id,name,idList,closed&key=${API_KEY}&token=${TOKEN}`;
+  const URL = `lists/${list.id}/cards?fields=id,name,idList,closed`;
   const { data, error, isLoading, setData } = useFetchData<Card[]>(URL);
   const [createCardButton, setCreateCardButton] = useState(true);
   const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
-
-  if (error) {
-    return <div>Error occured: {error.message}</div>;
-  }
-  if (dataChangingError) {
-    return <div>Error occured: {dataChangingError.message}</div>;
-  }
+  const errorToastShown = error || dataChangingError;
 
   return (
     <>
@@ -87,16 +78,17 @@ const SingleList: FC<ListProps> = ({
               }
             />
           </div>
+          <ToastDestructive errorMessage={errorToastShown} />
         </div>
       )}
     </>
   );
 
   async function handleCreateCard(cardName: string) {
-    const url = `https://api.trello.com/1/cards?name=${cardName}&idList=${list.id}&pos=bottom&key=${API_KEY}&token=${TOKEN}`;
+    const url = `cards?name=${cardName}&idList=${list.id}&pos=bottom`;
     try {
       setCreateCardButton(true);
-      const response = await axios.post<Card>(url);
+      const response = await apiClient.post<Card>(url);
       const createdList = response.data;
       if (createdList) {
         const newCard = [...(data ? data : []), response.data];
@@ -111,12 +103,9 @@ const SingleList: FC<ListProps> = ({
 
   async function handleListNameChange(inputValue: string) {
     try {
-      await updateData(
-        `https://api.trello.com/1/lists/${list.id}?key=${API_KEY}&token=${TOKEN}`,
-        {
-          name: inputValue,
-        }
-      );
+      await updateData(`lists/${list.id}`, {
+        name: inputValue,
+      });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     }
