@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from "react";
+import { FC, useState } from "react";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import useFetchData from "@/useFetchData";
@@ -27,18 +27,11 @@ const SingleList: FC<ListProps> = ({
   buttonsDisbaled,
 }) => {
   const URL = `https://api.trello.com/1/lists/${list.id}/cards?fields=id,name,idList,closed&key=${API_KEY}&token=${TOKEN}`;
-  const { data, error, isLoading } = useFetchData<Card[]>(URL);
+  const { data, error, isLoading, setData } = useFetchData<Card[]>(URL);
   const [createCardButton, setCreateCardButton] = useState(true);
-  const [cards, setCards] = useState<Card[]>([]);
   const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
-
-  useEffect(() => {
-    if (data) {
-      setCards(data.filter((list) => !list.closed));
-    }
-  }, [data]);
 
   if (error) {
     return <div>Error occured: {error.message}</div>;
@@ -72,7 +65,7 @@ const SingleList: FC<ListProps> = ({
             </Button>
           </div>
           <div className="flex flex-col gap-2">
-            {cards?.map((card) => {
+            {data?.map((card) => {
               return (
                 <div key={card.id} className="bg-background rounded-md">
                   <SingleCard card={card} list={list} />
@@ -106,7 +99,8 @@ const SingleList: FC<ListProps> = ({
       const response = await axios.post<Card>(url);
       const createdList = response.data;
       if (createdList) {
-        setCards((prevcards) => [...prevcards, createdList]);
+        const newCard = [...(data ? data : []), response.data];
+        setData(newCard);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);

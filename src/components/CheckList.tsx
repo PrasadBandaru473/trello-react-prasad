@@ -13,7 +13,7 @@ import handleApiError from "@/HandleApiError";
 import { Checklist, ChecklistItem } from "./Boards";
 
 interface ChecklistProps {
-  checkLists: Checklist[];
+  checkLists: Checklist[] | null;
   setCheckLists: (checkList: Checklist[]) => void;
   checkListPopUpCardId: string | undefined;
   showCompletedItems: boolean;
@@ -200,8 +200,8 @@ const CheckList: FC<ChecklistProps> = ({
       const response = await axios.post<Checklist>(url);
       const createdCheckList = response.data;
       if (createdCheckList) {
-        const newCheckList = checkLists;
-        setCheckLists([...newCheckList, createdCheckList]);
+        const newCheckList = [...(checkLists ? checkLists : []), response.data];
+        setCheckLists(newCheckList);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -221,7 +221,7 @@ const CheckList: FC<ChecklistProps> = ({
       const response = await axios.post<ChecklistItem>(url);
       const createdCheckItem = response.data;
       if (createdCheckItem) {
-        const newChecklist = [...checkLists];
+        const newChecklist = [...(checkLists ? checkLists : [])];
         let newCheckListItems = [...newChecklist[checkListIndex].checkItems];
         newCheckListItems = newCheckListItems ?? [];
         newCheckListItems.push(createdCheckItem);
@@ -245,7 +245,7 @@ const CheckList: FC<ChecklistProps> = ({
       const response = await axios.put<Checklist>(url);
       const updatedChecklist = response.data;
       if (updatedChecklist) {
-        const newCheckList = checkLists;
+        const newCheckList = [...(checkLists ? checkLists : [])];
         newCheckList[checkListIndex] = updatedChecklist;
         setCheckLists([...newCheckList]);
       }
@@ -264,10 +264,12 @@ const CheckList: FC<ChecklistProps> = ({
   ) {
     const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
     try {
-      const newCheckList = checkLists;
       const reponse = await updateData(url, { name: inputValue });
       if (reponse) {
-        newCheckList[checklistIndex].checkItems[checkItemIndex] = reponse;
+        const newCheckList = [...(checkLists ? checkLists : [])];
+        let newCheckListItems = [...newCheckList[checklistIndex].checkItems];
+        newCheckListItems = newCheckListItems ?? [];
+        newCheckListItems[checkItemIndex] = reponse;
         setCheckLists([...newCheckList]);
       }
     } catch (error) {
@@ -284,7 +286,7 @@ const CheckList: FC<ChecklistProps> = ({
   ) {
     const url = `https://api.trello.com/1/cards/${cardId}/checklist/${checklistId}/checkItem/${itemId}?key=${API_KEY}&token=${TOKEN}`;
     try {
-      const newCheckList = checkLists;
+      const newCheckList = [...(checkLists ? checkLists : [])];
       const updatingState =
         newCheckList[checklistIndex].checkItems[checkItemIndex].state ===
         "complete"
@@ -292,8 +294,9 @@ const CheckList: FC<ChecklistProps> = ({
           : "complete";
 
       await updateData(url, { state: updatingState });
-      newCheckList[checklistIndex].checkItems[checkItemIndex].state =
-        updatingState;
+      let newCheckListItems = [...newCheckList[checklistIndex].checkItems];
+      newCheckListItems = newCheckListItems ?? [];
+      newCheckListItems[checkItemIndex].state = updatingState;
       setCheckLists([...newCheckList]);
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -305,9 +308,9 @@ const CheckList: FC<ChecklistProps> = ({
     try {
       const reponse = await deleteElement(url);
       if (reponse === 200) {
-        const newCheckLists = checkLists.filter(
-          (checklist) => checklist.id !== checklistId
-        );
+        const newCheckLists = checkLists
+          ? checkLists.filter((checklist) => checklist.id !== checklistId)
+          : [];
         setCheckLists([...newCheckLists]);
         if (dataUpdatingError) {
           return <div>Error occured {dataUpdatingError.message}</div>;
@@ -327,7 +330,7 @@ const CheckList: FC<ChecklistProps> = ({
     try {
       const response = await deleteElement(url);
       if (response === 200) {
-        const newChecklist = [...checkLists];
+        const newChecklist = [...(checkLists ? checkLists : [])];
         const newCheckListItems = [...newChecklist[checkListIndex].checkItems];
         newChecklist[checkListIndex].checkItems = newCheckListItems.filter(
           (item) => item.id !== checkItemId
@@ -340,12 +343,13 @@ const CheckList: FC<ChecklistProps> = ({
   }
 
   function getCheckedItemsCount(checklistIndex: number): number {
-    const checklist = checkLists[checklistIndex];
-    const checkedItems = checklist.checkItems.filter(
-      (item) => item.state === "complete"
-    );
+    const checklist = checkLists ? checkLists[checklistIndex] : null;
+    const checkedItems = checklist
+      ? checklist.checkItems.filter((item) => item.state === "complete")
+      : [];
     return Math.round(
-      (checkedItems.length / checkLists[checklistIndex].checkItems.length) * 100
+      (checkedItems.length / (checklist ? checklist.checkItems.length : 1)) *
+        100
     );
   }
 };

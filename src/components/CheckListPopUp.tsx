@@ -7,13 +7,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { X } from "lucide-react";
-import CheckList from "./CheckList";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
-import { useEffect, useState } from "react";
-import Loading from "./Loading";
+import { useState } from "react";
 import { Button } from "./ui/button";
-import useFetchData from "@/useFetchData";
 import { Checklist } from "./Boards";
+import CheckList from "./CheckList";
+import useFetchData from "@/useFetchData";
+import Loading from "./Loading";
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
@@ -23,19 +23,13 @@ const CheckListPopUp = () => {
   const { isCheckListPopUpOpen, closeCheckListPopUp, activeCard, activeList } =
     useOpenCheckListPopUp();
   const [showCompletedItems, setShowCompletedItems] = useState(false);
-  const [checkLists, setCheckLists] = useState<Checklist[]>([]);
   const checkListsURL = `https://api.trello.com/1/cards/${activeCard?.id}/checklists?key=${API_KEY}&token=${TOKEN}`;
   const {
-    data: checkList,
+    data: checkLists,
     isLoading: checkListLoading,
     error: checkListError,
+    setData: setCheckLists,
   } = useFetchData<Checklist[] | null>(activeCard?.id ? checkListsURL : null);
-
-  useEffect(() => {
-    if (checkList) {
-      setCheckLists([...checkList]);
-    }
-  }, [checkList]);
 
   if (checkListError) {
     return <div>Error Occured: {checkListError.message}</div>;
@@ -61,7 +55,7 @@ const CheckListPopUp = () => {
           <Loading />
         ) : (
           <div className="flex flex-col">
-            {checkLists.length > 0 && (
+            {checkLists && (
               <Button
                 variant={"outline"}
                 className="px-2 self-end"

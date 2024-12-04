@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
@@ -60,11 +60,19 @@ const TOKEN =
   "YOUR_TRELLO_TOKEN";
 
 const Boards = () => {
-  const { data, error, isLoading } = useFetchData<Board[] | null>(
+  const { data, error, isLoading, setData } = useFetchData<Board[] | null>(
     `https://api.trello.com/1/members/me/boards?fields=name,id,closed&key=${API_KEY}&token=${TOKEN}`
   );
-  const [openBoards, setOpenBoards] = useState<Board[]>([]);
-  const [closedBoards, setClosedBoards] = useState<Board[]>([]);
+  const openBoards = useMemo(
+    () => (data ? data.filter((board) => !board.closed) : null),
+    [data]
+  );
+  const closedBoards = useMemo(
+    () => (data ? data.filter((board) => board.closed) : null),
+    [data]
+  );
+  // const [openBoards, setOpenBoards] = useState<Board[]>([]);
+  // const [closedBoards, setClosedBoards] = useState<Board[]>([]);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
@@ -76,13 +84,13 @@ const Boards = () => {
     document.title = "Your Boards";
   }, []);
 
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-    setOpenBoards([...data.filter((board) => !board.closed)]);
-    setClosedBoards([...data.filter((board) => board.closed)]);
-  }, [data]);
+  // useEffect(() => {
+  //   if (!data) {
+  //     return;
+  //   }
+  //   setOpenBoards([...data.filter((board) => !board.closed)]);
+  //   setClosedBoards([...data.filter((board) => board.closed)]);
+  // }, [data]);
 
   if (error) {
     return <div>Error occured: {error.message}</div>;
@@ -99,11 +107,11 @@ const Boards = () => {
         <h2 className="font-bold text-xl">Your Boards</h2>
       </div>
 
-      {isLoading || openBoards.length === 0 ? (
+      {isLoading || openBoards?.length === 0 ? (
         <Loading />
       ) : (
         <div className="flex flex-wrap justify-between sm:justify-center md:justify-start  mx-auto gap-6 mt-5">
-          {openBoards.map((board) => {
+          {openBoards?.map((board) => {
             return (
               <Link
                 to={`/Boards/${board.id}`}
@@ -135,7 +143,7 @@ const Boards = () => {
 
       <Separator className="mt-10" />
 
-      {closedBoards.length !== 0 && (
+      {closedBoards?.length !== 0 && (
         <div className="mt-10">
           <ClosedElementsPopUp<Board>
             buttonsDisbaled={buttonsDisbaled}
@@ -175,9 +183,7 @@ const Boards = () => {
       const url = `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`;
       const response = await deleteElement(url);
       if (response === 200) {
-        setClosedBoards((prevClosedBoards) =>
-          prevClosedBoards.filter((board) => board.id !== boardId)
-        );
+        setData(data ? data.filter((board) => boardId !== board.id) : null);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -189,22 +195,17 @@ const Boards = () => {
   async function handleReopenBoard(boardId: string) {
     try {
       setButtonsDisabled(true);
-      const response = await updateData(
+      const response: Board = await updateData(
         `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
         {
           closed: false,
         }
       );
       if (response) {
-        const reOpenedBoard = closedBoards.find(
-          (board) => board.id === boardId
-        );
-        if (reOpenedBoard) {
-          setOpenBoards((prevOpenBoards) => [...prevOpenBoards, reOpenedBoard]);
-          setClosedBoards((prevClosedBoards) =>
-            prevClosedBoards.filter((board) => board.id !== boardId)
-          );
-        }
+        const newData = data
+          ? [...data.map((board) => (boardId === board.id ? response : board))]
+          : null;
+        setData(newData);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);

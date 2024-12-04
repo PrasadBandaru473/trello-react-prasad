@@ -5,6 +5,7 @@ type UseFetchDataResult<T> = {
   data: T | null;
   error: Error | null;
   isLoading: boolean;
+  setData: React.Dispatch<React.SetStateAction<T | null>>;
 };
 
 function useFetchData<T>(url: string | null): UseFetchDataResult<T> {
@@ -29,7 +30,7 @@ function useFetchData<T>(url: string | null): UseFetchDataResult<T> {
     fetchData();
   }, [url]);
 
-  return { data, error, isLoading };
+  return { data, error, isLoading, setData };
 }
 
 export default useFetchData;

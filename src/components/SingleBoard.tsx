@@ -2,9 +2,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Skeleton } from "./ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { OpenCheckListPopUpProvider } from "./CheckListPopProvider";
 import { Plus } from "lucide-react";
+import { Board, List } from "./Boards";
 import updateData from "../updateData";
 import SingleList from "@/components/SingleList";
 import useFetchData from "@/useFetchData";
@@ -16,9 +17,6 @@ import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import deleteElement from "../deleteElement";
 import CheckListPopUp from "./CheckListPopUp";
 import handleApiError from "@/HandleApiError";
-import { Board, List } from "./Boards";
-
-
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
@@ -33,9 +31,15 @@ const SingleBoard = () => {
     error: boardError,
     isLoading: boardLoading,
   } = useFetchData<Board>(boardURL);
-  const { data, error, isLoading } = useFetchData<List[]>(ListURL);
-  const [openLists, setOpenLists] = useState<List[]>([]);
-  const [closedLists, setClosedLists] = useState<List[]>([]);
+  const { data, error, isLoading, setData } = useFetchData<List[]>(ListURL);
+  const openLists = useMemo(
+    () => (data ? data.filter((list) => !list.closed) : null),
+    [data]
+  );
+  const closedLists = useMemo(
+    () => (data ? data.filter((list) => list.closed) : null),
+    [data]
+  );
   const [createListButton, setCreateListButton] = useState(true);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
@@ -46,14 +50,6 @@ const SingleBoard = () => {
   useEffect(() => {
     document.title = boardData ? boardData.name : "Unknown board";
   }, [boardData]);
-
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-    setOpenLists([...data.filter((board) => !board.closed)]);
-    setClosedLists([...data.filter((board) => board.closed)]);
-  }, [data]);
 
   if (error) {
     return <div>Error occured: {error.message}</div>;
@@ -85,7 +81,7 @@ const SingleBoard = () => {
               />
             )}
           </h1>
-          {closedLists.length !== 0 && (
+          {closedLists?.length !== 0 && (
             <div>
               <ClosedElementsPopUp<List>
                 buttonsDisbaled={buttonsDisbaled}
@@ -147,7 +143,8 @@ const SingleBoard = () => {
     try {
       setCreateListButton(true);
       const response = await axios.post<List>(url);
-      setOpenLists((prevLists) => [...prevLists, response.data]);
+      const newLists = [...(data ? data : []), response.data];
+      setData(newLists);
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
@@ -158,30 +155,17 @@ const SingleBoard = () => {
   async function handleCloseList(listId: string) {
     try {
       setButtonsDisabled(true);
-      const data = await updateData(
+      const response = await updateData(
         `https://api.trello.com/1/lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
         {
           closed: true,
         }
       );
-      if (data) {
-        const closedList = openLists.find((list) => list.id === listId);
-        if (closedList) {
-          setOpenLists((prevOpenLists) => {
-            const newOpenLists = prevOpenLists.filter(
-              (list) => list.id !== listId
-            );
-            return newOpenLists;
-          });
-
-          setClosedLists((prevClosedLists) => {
-            const newClosedLists = [
-              ...prevClosedLists,
-              { ...closedList, closed: true },
-            ];
-            return newClosedLists;
-          });
-        }
+      if (response) {
+        const newData = data
+          ? [...data.map((list) => (listId === list.id ? response : list))]
+          : null;
+        setData(newData);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -196,9 +180,7 @@ const SingleBoard = () => {
       const url = `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`;
       const response = await deleteElement(url);
       if (response === 200) {
-        setClosedLists((prevClosedLists) =>
-          prevClosedLists.filter((list) => list.id !== listId)
-        );
+        setData(data ? data.filter((list) => listId !== list.id) : null);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -210,20 +192,17 @@ const SingleBoard = () => {
   async function handleReopenList(listId: string) {
     try {
       setButtonsDisabled(true);
-      const data = await updateData(
+      const response = await updateData(
         `https://api.trello.com/1/Lists/${listId}?key=${API_KEY}&token=${TOKEN}`,
         {
           closed: false,
         }
       );
-      if (data) {
-        const reOpenedList = closedLists.find((list) => list.id === listId);
-        if (reOpenedList) {
-          setOpenLists((prevOpenLists) => [...prevOpenLists, reOpenedList]);
-          setClosedLists((prevClosedLists) =>
-            prevClosedLists.filter((list) => list.id !== listId)
-          );
-        }
+      if (response) {
+        const newData = data
+          ? [...data.map((list) => (listId === list.id ? response : list))]
+          : null;
+        setData(newData);
       }
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
@@ -235,13 +214,13 @@ const SingleBoard = () => {
   async function handleCloseBoard(boardId: string) {
     try {
       setButtonsDisabled(true);
-      const data = await updateData(
+      const response = await updateData(
         `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
         {
           closed: true,
         }
       );
-      if (data) {
+      if (response) {
         navigate("/");
       }
     } catch (error) {
