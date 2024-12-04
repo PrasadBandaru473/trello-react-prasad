@@ -8,27 +8,13 @@ import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
 import updateData from "../updateData";
 import SingleCard from "./SingleCard";
-
-interface List {
-  id: string;
-  name: string;
-  closed: boolean;
-  pos: number;
-  idBoard: string;
-}
+import handleApiError from "@/HandleApiError";
+import { Card, List } from "./Boards";
 
 interface ListProps {
   list: List;
   handleCloseList: (id: string) => void;
   buttonsDisbaled: boolean;
-  openCheckListPopUp: (e: React.MouseEvent<HTMLDivElement>, card: Card) => void;
-}
-
-interface Card {
-  id: string;
-  name: string;
-  closed: boolean;
-  idList: string;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
@@ -39,13 +25,14 @@ const SingleList: FC<ListProps> = ({
   list,
   handleCloseList,
   buttonsDisbaled,
-  openCheckListPopUp,
 }) => {
   const URL = `https://api.trello.com/1/lists/${list.id}/cards?fields=id,name,idList,closed&key=${API_KEY}&token=${TOKEN}`;
   const { data, error, isLoading } = useFetchData<Card[]>(URL);
   const [createCardButton, setCreateCardButton] = useState(true);
   const [cards, setCards] = useState<Card[]>([]);
-  const [dataChangingError, setDataChangingError] = useState<Error | null>();
+  const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
+    null
+  );
 
   useEffect(() => {
     if (data) {
@@ -88,10 +75,7 @@ const SingleList: FC<ListProps> = ({
             {cards?.map((card) => {
               return (
                 <div key={card.id} className="bg-background rounded-md">
-                  <SingleCard
-                    card={card}
-                    openCheckListPopUp={openCheckListPopUp}
-                  />
+                  <SingleCard card={card} list={list} />
                 </div>
               );
             })}
@@ -125,13 +109,7 @@ const SingleList: FC<ListProps> = ({
         setCards((prevcards) => [...prevcards, createdList]);
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating Card:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCreateCardButton(false);
     }
@@ -146,13 +124,7 @@ const SingleList: FC<ListProps> = ({
         }
       );
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating Card:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 };

@@ -1,29 +1,26 @@
-import React, { FC, useState } from "react";
+import { FC, useState } from "react";
 import { Pen } from "lucide-react";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";
-
-interface Card {
-  id: string;
-  name: string;
-  closed: boolean;
-  idList: string;
-}
+import { useOpenCheckListPopUp } from "./CheckListPopProvider";
+import handleApiError from "@/HandleApiError";
+import { Card, List } from "./Boards";
 
 interface ListProps {
   card: Card;
-  openCheckListPopUp: (e: React.MouseEvent<HTMLDivElement>, card: Card) => void;
+  list: List;
 }
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
   "YOUR_TRELLO_TOKEN";
 
-const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
+const SingleCard: FC<ListProps> = ({ card, list }) => {
   const [canModifyName, setCanModifyName] = useState(false);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
+  const { openCheckListPopUp } = useOpenCheckListPopUp();
 
   if (dataUpdatingError) {
     return <div>Error occured {dataUpdatingError.message}</div>;
@@ -34,7 +31,7 @@ const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
       className={`flex items-center justify-between border-[1px] ${
         canModifyName && "border-primary"
       } hover:border-[1px] rounded-md hover:border-primary p-1 user-none`}
-      onClick={(e) => openCheckListPopUp(e, card)}
+      onClick={(e) => openCheckListPopUp(e, card, list)}
     >
       <ModifyName
         name={card.name}
@@ -68,13 +65,7 @@ const SingleCard: FC<ListProps> = ({ card, openCheckListPopUp }) => {
         }
       );
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating Card:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCanModifyName(false);
     }

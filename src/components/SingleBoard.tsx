@@ -3,15 +3,8 @@ import { Skeleton } from "./ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { useState, useEffect } from "react";
-import { Plus, X } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { OpenCheckListPopUpProvider } from "./CheckListPopProvider";
+import { Plus } from "lucide-react";
 import updateData from "../updateData";
 import SingleList from "@/components/SingleList";
 import useFetchData from "@/useFetchData";
@@ -21,51 +14,11 @@ import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
 import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import deleteElement from "../deleteElement";
-import CheckList from "./CheckList";
+import CheckListPopUp from "./CheckListPopUp";
+import handleApiError from "@/HandleApiError";
+import { Board, List } from "./Boards";
 
-interface List {
-  id: string;
-  name: string;
-  closed: boolean;
-  pos: number;
-  idBoard: string;
-}
 
-interface Board {
-  id: string;
-  name: string;
-  closed: boolean;
-}
-
-interface Card {
-  id: string;
-  name: string;
-  closed: boolean;
-  idList: string;
-}
-
-interface ChecklistItem {
-  id: string;
-  name: string;
-  nameData: {
-    emoji: Record<string, unknown>;
-  };
-  pos: number;
-  state: "incomplete" | "complete";
-  due: string | null;
-  dueReminder: number;
-  idMember: string | null;
-  idChecklist: string;
-}
-
-interface Checklist {
-  id: string;
-  name: string;
-  idBoard: string;
-  idCard: string;
-  pos: number;
-  checkItems: ChecklistItem[];
-}
 
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
@@ -84,48 +37,15 @@ const SingleBoard = () => {
   const [openLists, setOpenLists] = useState<List[]>([]);
   const [closedLists, setClosedLists] = useState<List[]>([]);
   const [createListButton, setCreateListButton] = useState(true);
-  const [dataChangingError, setDataChangingError] = useState<Error | null>();
-  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
-  const [checkListPopUp, setCheckListPopUp] = useState(false);
-  const [checkLists, setCheckLists] = useState<Checklist[]>([]);
-  const [showCompletedItems, setShowCompletedItems] = useState(false);
-  const [checkListPopUpList, setCheckListPopUpList] = useState<
-    List | undefined
-  >(undefined);
-  const [checkListPopUpCard, setCheckListPopUpCard] = useState<
-    Card | undefined
-  >(undefined);
-  const navigate = useNavigate();
-  const checkListsURL = `https://api.trello.com/1/cards/${checkListPopUpCard?.id}/checklists?key=${API_KEY}&token=${TOKEN}`;
-  const {
-    data: checkListOnCard,
-    isLoading: checkListLoading,
-    error: checkListError,
-  } = useFetchData<Checklist[] | null>(
-    checkListPopUpCard?.id ? checkListsURL : null
+  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
+    null
   );
+  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = boardData ? boardData.name : "Unknown board";
   }, [boardData]);
-
-  useEffect(() => {
-    if (checkListOnCard) {
-      setCheckLists([...checkListOnCard]);
-    }
-  }, [checkListOnCard]);
-
-  function openCheckListPopUp(
-    e: React.MouseEvent<HTMLDivElement>,
-    card: Card,
-    list: List
-  ) {
-    if (e.target instanceof HTMLDivElement) {
-      setCheckListPopUp(true);
-      setCheckListPopUpList(list);
-      setCheckListPopUpCard(card);
-    }
-  }
 
   useEffect(() => {
     if (!data) {
@@ -143,12 +63,12 @@ const SingleBoard = () => {
     return <div>Error occured: {boardError.message}</div>;
   }
 
-  if (dataChangingError) {
-    return <div>Error occured: {dataChangingError.message}</div>;
+  if (dataUpdatingError) {
+    return <div>Error occured: {dataUpdatingError.message}</div>;
   }
 
   return (
-    <>
+    <OpenCheckListPopUpProvider>
       <div className="mt-10 xl:max-w-7xl lg:max-w-4xl lg:w-screen  lg:px-10">
         <div className="flex justify-between">
           <h1 className="font-bold text-xl w-1/2">
@@ -189,10 +109,6 @@ const SingleBoard = () => {
                     list={list}
                     handleCloseList={handleCloseList}
                     buttonsDisbaled={buttonsDisbaled}
-                    openCheckListPopUp={(
-                      e: React.MouseEvent<HTMLDivElement>,
-                      card: Card
-                    ) => openCheckListPopUp(e, card, list)}
                   />
                 );
               })}
@@ -222,51 +138,8 @@ const SingleBoard = () => {
           </div>
         )}
       </div>
-
-      {checkListError ? (
-        <div>Error loading checklist: {checkListError.message}</div>
-      ) : (
-        <AlertDialog open={checkListPopUp}>
-          <AlertDialogContent className="select-none mt-40 !max-h-[80%] overflow-y-scroll scrollbar-hide">
-            <AlertDialogHeader className="flex w-full flex-row justify-between items-center truncate">
-              <div className="max-w-sm overflow-hidden">
-                <AlertDialogTitle className="truncate">
-                  {checkListPopUpCard?.name}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="truncate">
-                  in list <strong>{checkListPopUpList?.name}</strong>
-                </AlertDialogDescription>
-              </div>
-              <AlertDialogCancel onClick={() => setCheckListPopUp(false)}>
-                <X />
-              </AlertDialogCancel>
-            </AlertDialogHeader>
-            {checkListLoading ? (
-              <Loading />
-            ) : (
-              <div className="flex flex-col">
-                <Button
-                  variant={"outline"}
-                  className="px-2 self-end"
-                  onClick={() => setShowCompletedItems((prev) => !prev)}
-                >
-                  {showCompletedItems
-                    ? "Hide completed items"
-                    : "Show completed items"}
-                </Button>
-
-                <CheckList
-                  checkLists={checkLists}
-                  setCheckLists={setCheckLists}
-                  checkListPopUpCardId={checkListPopUpCard?.id}
-                  showCompletedItems={showCompletedItems}
-                />
-              </div>
-            )}
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-    </>
+      <CheckListPopUp />
+    </OpenCheckListPopUpProvider>
   );
 
   async function handleCreateList(listName: string) {
@@ -276,13 +149,7 @@ const SingleBoard = () => {
       const response = await axios.post<List>(url);
       setOpenLists((prevLists) => [...prevLists, response.data]);
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating List:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCreateListButton(false);
     }
@@ -317,13 +184,7 @@ const SingleBoard = () => {
         }
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error closing List:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setButtonsDisabled(false);
     }
@@ -340,13 +201,7 @@ const SingleBoard = () => {
         );
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error deleting list:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setButtonsDisabled(false);
     }
@@ -371,13 +226,7 @@ const SingleBoard = () => {
         }
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error reopening list:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setButtonsDisabled(false);
     }
@@ -396,13 +245,7 @@ const SingleBoard = () => {
         navigate("/");
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error closing Board:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setButtonsDisabled(false);
     }
@@ -410,23 +253,14 @@ const SingleBoard = () => {
 
   async function handleBoardNameChange(inputValue: string) {
     try {
-      const data = await updateData(
+      await updateData(
         `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
         {
           name: inputValue,
         }
       );
-      if (data instanceof Error) {
-        setDataChangingError(data);
-      }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error updating board name list:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 };

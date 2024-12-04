@@ -9,29 +9,8 @@ import axios from "axios";
 import deleteElement from "../deleteElement";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";
-
-interface ChecklistItem {
-  id: string;
-  name: string;
-  nameData: {
-    emoji: Record<string, unknown>;
-  };
-  pos: number;
-  state: "incomplete" | "complete";
-  due: string | null;
-  dueReminder: number;
-  idMember: string | null;
-  idChecklist: string;
-}
-
-interface Checklist {
-  id: string;
-  name: string;
-  idBoard: string;
-  idCard: string;
-  pos: number;
-  checkItems: ChecklistItem[];
-}
+import handleApiError from "@/HandleApiError";
+import { Checklist, ChecklistItem } from "./Boards";
 
 interface ChecklistProps {
   checkLists: Checklist[];
@@ -225,13 +204,7 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newCheckList, createdCheckList]);
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating checklist:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCreateChecklistButton(false);
     }
@@ -256,13 +229,7 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newChecklist]);
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating checkitem:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCreateChecklistButton(false);
     }
@@ -283,13 +250,7 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newCheckList]);
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error updating checklist:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 
@@ -310,13 +271,7 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newCheckList]);
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error checking checkitem:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 
@@ -341,13 +296,7 @@ const CheckList: FC<ChecklistProps> = ({
         updatingState;
       setCheckLists([...newCheckList]);
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error checking checkitem:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 
@@ -365,13 +314,7 @@ const CheckList: FC<ChecklistProps> = ({
         }
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error deleting checklist:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 
@@ -392,13 +335,7 @@ const CheckList: FC<ChecklistProps> = ({
         setCheckLists([...newChecklist]);
       }
     } catch (error) {
-      setDataUpdatingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error deleting checkitem:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     }
   }
 

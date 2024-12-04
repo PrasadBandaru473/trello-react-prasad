@@ -9,12 +9,52 @@ import CreatePopOver from "./CreatePopOver";
 import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import updateData from "../updateData";
 import deleteElement from "../deleteElement";
+import handleApiError from "@/HandleApiError";
 
-interface Board {
+export interface Board {
   id: string;
   name: string;
   closed: boolean;
 }
+
+export interface List {
+  id: string;
+  name: string;
+  closed: boolean;
+  pos: number;
+  idBoard: string;
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  closed: boolean;
+  idList: string;
+}
+
+export interface ChecklistItem {
+  id: string;
+  name: string;
+  nameData: {
+    emoji: Record<string, unknown>;
+  };
+  pos: number;
+  state: "incomplete" | "complete";
+  due: string | null;
+  dueReminder: number;
+  idMember: string | null;
+  idChecklist: string;
+}
+
+export interface Checklist {
+  id: string;
+  name: string;
+  idBoard: string;
+  idCard: string;
+  pos: number;
+  checkItems: ChecklistItem[];
+}
+
 const API_KEY = "YOUR_TRELLO_API_KEY";
 const TOKEN =
   "YOUR_TRELLO_TOKEN";
@@ -23,18 +63,18 @@ const Boards = () => {
   const { data, error, isLoading } = useFetchData<Board[] | null>(
     `https://api.trello.com/1/members/me/boards?fields=name,id,closed&key=${API_KEY}&token=${TOKEN}`
   );
-  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const [openBoards, setOpenBoards] = useState<Board[]>([]);
   const [closedBoards, setClosedBoards] = useState<Board[]>([]);
-  const [dataChangingError, setDataChangingError] = useState<Error | null>(
+  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
   const [createBoardButton, setCreateBoardButton] = useState(true);
+  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     document.title = "Your Boards";
-  },[])
+  }, []);
 
   useEffect(() => {
     if (!data) {
@@ -48,8 +88,8 @@ const Boards = () => {
     return <div>Error occured: {error.message}</div>;
   }
 
-  if (dataChangingError) {
-    return <div>Error occured: {dataChangingError.message}</div>;
+  if (dataUpdatingError) {
+    return <div>Error occured: {dataUpdatingError.message}</div>;
   }
 
   return (
@@ -108,6 +148,7 @@ const Boards = () => {
       )}
     </div>
   );
+
   async function createBoard(boardName: string) {
     const url = `https://api.trello.com/1/boards/`;
     const params = {
@@ -122,13 +163,7 @@ const Boards = () => {
       const response = await axios.post<Board>(url, null, { params });
       navigate(`/Boards/${response.data.id}`);
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error creating board:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
     } finally {
       setCreateBoardButton(false);
     }
@@ -139,49 +174,42 @@ const Boards = () => {
       setButtonsDisabled(true);
       const url = `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`;
       const response = await deleteElement(url);
-      setButtonsDisabled(false);
-      if (response instanceof Error) {
-        setDataChangingError(response);
+      if (response === 200) {
+        setClosedBoards((prevClosedBoards) =>
+          prevClosedBoards.filter((board) => board.id !== boardId)
+        );
       }
-      setClosedBoards((prevClosedBoards) =>
-        prevClosedBoards.filter((board) => board.id !== boardId)
-      );
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error deleting board:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
+    } finally {
+      setButtonsDisabled(false);
     }
   }
 
   async function handleReopenBoard(boardId: string) {
     try {
       setButtonsDisabled(true);
-      await updateData(
+      const response = await updateData(
         `https://api.trello.com/1/boards/${boardId}?key=${API_KEY}&token=${TOKEN}`,
         {
           closed: false,
         }
       );
-      setButtonsDisabled(false);
-      const reOpenedBoard = closedBoards.find((board) => board.id === boardId);
-      if (reOpenedBoard) {
-        setOpenBoards((prevOpenBoards) => [...prevOpenBoards, reOpenedBoard]);
-        setClosedBoards((prevClosedBoards) =>
-          prevClosedBoards.filter((board) => board.id !== boardId)
+      if (response) {
+        const reOpenedBoard = closedBoards.find(
+          (board) => board.id === boardId
         );
+        if (reOpenedBoard) {
+          setOpenBoards((prevOpenBoards) => [...prevOpenBoards, reOpenedBoard]);
+          setClosedBoards((prevClosedBoards) =>
+            prevClosedBoards.filter((board) => board.id !== boardId)
+          );
+        }
       }
     } catch (error) {
-      setDataChangingError(
-        error instanceof Error ? error : new Error("Unknown Error")
-      );
-      console.error(
-        "Error reopening board:",
-        error instanceof Error ? error.message : new Error("Unknown Error")
-      );
+      handleApiError(error, setDataUpdatingError);
+    } finally {
+      setButtonsDisabled(false);
     }
   }
 };
