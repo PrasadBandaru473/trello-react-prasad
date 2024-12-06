@@ -1,6 +1,14 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useReducer, Reducer } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Board, List } from "./Boards";
+import {
+  ActionTypes,
+  Board,
+  ButtonsAction,
+  ButtonsState,
+  disableButtonsReducer,
+  initialButtonsState,
+  List,
+} from "../Interfaces";
 import { Skeleton } from "./ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
@@ -37,11 +45,21 @@ const SingleBoard = () => {
     () => (data ? data.filter((list) => list.closed) : null),
     [data]
   );
-  const [createListButton, setCreateListButton] = useState(true);
+  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+    disableButtonsReducer,
+    initialButtonsState
+  );
+  const { showCreateButton, showAllButtons } = state;
+  const setshowCreateButton = (disableButton: boolean) =>
+    dispatch({
+      type: ActionTypes.SHOW_CREATE_BUTTON,
+      payload: disableButton,
+    });
+  const setShowAllButtons = (disableButton: boolean) =>
+    dispatch({ type: ActionTypes.SHOW_ALL_BUTTONS, payload: disableButton });
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
-  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const navigate = useNavigate();
   const errorToastShown = error || dataUpdatingError || boardError;
 
@@ -70,7 +88,7 @@ const SingleBoard = () => {
           {closedLists?.length !== 0 && (
             <div>
               <ClosedElementsPopUp<List>
-                buttonsDisbaled={buttonsDisbaled}
+                buttonsDisbaled={showAllButtons}
                 handleReopen={handleReopenList}
                 handleDelete={handleDeleteList}
                 ElementArray={closedLists}
@@ -90,15 +108,15 @@ const SingleBoard = () => {
                     key={list.id}
                     list={list}
                     handleCloseList={handleCloseList}
-                    buttonsDisbaled={buttonsDisbaled}
+                    buttonsDisbaled={showAllButtons}
                   />
                 );
               })}
 
               <CreatePopOver
                 handleCreate={handleCreateList}
-                createButton={createListButton}
-                setCreateButton={setCreateListButton}
+                createButton={showCreateButton}
+                setCreateButton={setshowCreateButton}
                 label="List name"
                 placeholder="Enter list name"
                 buttonText="Create new list"
@@ -113,7 +131,7 @@ const SingleBoard = () => {
             <Separator className="my-5" />
             <Button
               onClick={() => boardId && handleCloseBoard(boardId)}
-              disabled={buttonsDisbaled}
+              disabled={showAllButtons}
             >
               Close Board
             </Button>
@@ -128,20 +146,20 @@ const SingleBoard = () => {
   async function handleCreateList(listName: string) {
     const url = `boards/${boardId}/lists?name=${listName}&pos=bottom`;
     try {
-      setCreateListButton(true);
+      setshowCreateButton(true);
       const response = await apiClient.post<List>(url);
       const newLists = [...(data ? data : []), response.data];
       setData(newLists);
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setCreateListButton(false);
+      setshowCreateButton(false);
     }
   }
 
   async function handleCloseList(listId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const response = await updateData(`lists/${listId}`, {
         closed: true,
       });
@@ -154,13 +172,13 @@ const SingleBoard = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 
   async function handleDeleteList(listId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const url = `Lists/${listId}`;
       const response = await deleteElement(url);
       if (response === 200) {
@@ -169,13 +187,13 @@ const SingleBoard = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 
   async function handleReopenList(listId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const response = await updateData(`Lists/${listId}`, {
         closed: false,
       });
@@ -188,13 +206,13 @@ const SingleBoard = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 
   async function handleCloseBoard(boardId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const response = await updateData(`boards/${boardId}`, {
         closed: true,
       });
@@ -204,7 +222,7 @@ const SingleBoard = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 

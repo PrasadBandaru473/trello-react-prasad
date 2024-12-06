@@ -1,5 +1,13 @@
-import { FC, useState } from "react";
-import { Card, List } from "./Boards";
+import { FC, Reducer, useReducer, useState } from "react";
+import {
+  ActionTypes,
+  ButtonsAction,
+  ButtonsState,
+  Card,
+  disableButtonsReducer,
+  initialButtonsState,
+  List,
+} from "../Interfaces";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { ToastDestructive } from "./Toast";
@@ -25,11 +33,21 @@ const SingleList: FC<ListProps> = ({
 }) => {
   const URL = `lists/${list.id}/cards?fields=id,name,idList,closed`;
   const { data, error, isLoading, setData } = useFetchData<Card[]>(URL);
-  const [createCardButton, setCreateCardButton] = useState(true);
   const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
   const errorToastShown = error || dataChangingError;
+
+  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+    disableButtonsReducer,
+    initialButtonsState
+  );
+  const { showCreateButton } = state;
+  const setshowCreateButton = (disableButton: boolean) =>
+    dispatch({
+      type: ActionTypes.SHOW_CREATE_BUTTON,
+      payload: disableButton,
+    });
 
   return (
     <>
@@ -65,8 +83,8 @@ const SingleList: FC<ListProps> = ({
             })}
             <CreatePopOver
               handleCreate={handleCreateCard}
-              createButton={createCardButton}
-              setCreateButton={setCreateCardButton}
+              createButton={showCreateButton}
+              setCreateButton={setshowCreateButton}
               label="Card name"
               placeholder="Enter Card name"
               buttonText="Create new Card"
@@ -87,7 +105,7 @@ const SingleList: FC<ListProps> = ({
   async function handleCreateCard(cardName: string) {
     const url = `cards?name=${cardName}&idList=${list.id}&pos=bottom`;
     try {
-      setCreateCardButton(true);
+      setshowCreateButton(true);
       const response = await apiClient.post<Card>(url);
       const createdList = response.data;
       if (createdList) {
@@ -97,7 +115,7 @@ const SingleList: FC<ListProps> = ({
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setCreateCardButton(false);
+      setshowCreateButton(false);
     }
   }
 

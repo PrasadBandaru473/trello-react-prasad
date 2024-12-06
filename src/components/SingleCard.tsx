@@ -1,7 +1,7 @@
 import { FC, useState } from "react";
 import { Pen } from "lucide-react";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
-import { Card, List } from "./Boards";
+import { Card, List } from "../Interfaces";
 import { ToastDestructive } from "./Toast";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";

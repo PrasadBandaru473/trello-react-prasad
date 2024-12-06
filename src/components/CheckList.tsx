@@ -1,5 +1,13 @@
-import { Checklist, ChecklistItem } from "./Boards";
-import { FC, useState } from "react";
+import {
+  ActionTypes,
+  ButtonsAction,
+  ButtonsState,
+  Checklist,
+  ChecklistItem,
+  disableButtonsReducer,
+  initialButtonsState,
+} from "../Interfaces";
+import { FC, Reducer, useReducer, useState } from "react";
 import { CircleCheckBig } from "lucide-react";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -26,11 +34,21 @@ const CheckList: FC<ChecklistProps> = ({
   checkListPopUpCardId,
   showCompletedItems,
 }) => {
-  const [createListButton, setCreateChecklistButton] = useState(false);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
   const errorToastShown = dataUpdatingError;
+
+  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+    disableButtonsReducer,
+    initialButtonsState
+  );
+  const { showCreateButton } = state;
+  const setshowCreateButton = (disableButton: boolean) =>
+    dispatch({
+      type: ActionTypes.SHOW_CREATE_BUTTON,
+      payload: disableButton,
+    });
 
   return !checkLists ? (
     <Loading />
@@ -153,8 +171,8 @@ const CheckList: FC<ChecklistProps> = ({
                       checkListIndex
                     )
                   }
-                  createButton={createListButton}
-                  setCreateButton={setCreateChecklistButton}
+                  createButton={showCreateButton}
+                  setCreateButton={setshowCreateButton}
                   label="Item name"
                   placeholder="Enter Item name"
                   buttonText="Create new Item"
@@ -172,8 +190,8 @@ const CheckList: FC<ChecklistProps> = ({
       <div>
         <CreatePopOver
           handleCreate={handleCreateCheckList}
-          createButton={createListButton}
-          setCreateButton={setCreateChecklistButton}
+          createButton={showCreateButton}
+          setCreateButton={setshowCreateButton}
           label="Checklist name"
           placeholder="Enter checklist name"
           buttonText="Create new checklist"
@@ -191,7 +209,7 @@ const CheckList: FC<ChecklistProps> = ({
   async function handleCreateCheckList(checklistName: string) {
     const url = `cards/${checkListPopUpCardId}/checklists?name=${checklistName}&pos=bottom`;
     try {
-      setCreateChecklistButton(true);
+      setshowCreateButton(true);
       const response = await apiClient.post<Checklist>(url);
       const createdCheckList = response.data;
       if (createdCheckList) {
@@ -201,7 +219,7 @@ const CheckList: FC<ChecklistProps> = ({
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setCreateChecklistButton(false);
+      setshowCreateButton(false);
     }
   }
 
@@ -212,7 +230,7 @@ const CheckList: FC<ChecklistProps> = ({
   ) {
     const url = `checklists/${checklistId}/checkItems?name=${checkItemName}&pos=bottom`;
     try {
-      setCreateChecklistButton(true);
+      setshowCreateButton(true);
       const response = await apiClient.post<ChecklistItem>(url);
       const createdCheckItem = response.data;
       if (createdCheckItem) {
@@ -226,7 +244,7 @@ const CheckList: FC<ChecklistProps> = ({
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setCreateChecklistButton(false);
+      setshowCreateButton(false);
     }
   }
 

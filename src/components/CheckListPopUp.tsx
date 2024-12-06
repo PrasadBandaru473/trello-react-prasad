@@ -10,7 +10,7 @@ import { X } from "lucide-react";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
 import { useState } from "react";
 import { Button } from "./ui/button";
-import { Checklist } from "./Boards";
+import { Checklist } from "../Interfaces";
 import { ToastDestructive } from "./Toast";
 import CheckList from "./CheckList";
 import useFetchData from "@/useFetchData";

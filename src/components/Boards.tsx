@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { Reducer, useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ToastDestructive } from "./Toast";
+import {
+  ActionTypes,
+  Board,
+  ButtonsAction,
+  ButtonsState,
+  disableButtonsReducer,
+  initialButtonsState,
+} from "../Interfaces";
 import Loading from "@/components/Loading";
 import useFetchData from "@/useFetchData";
 import CreatePopOver from "./CreatePopOver";
@@ -12,54 +20,31 @@ import deleteElement from "../deleteElement";
 import handleApiError from "@/HandleApiError";
 import apiClient from "@/apiClient";
 
-export interface Board {
-  id: string;
-  name: string;
-  closed: boolean;
-}
-
-export interface List {
-  id: string;
-  name: string;
-  closed: boolean;
-  pos: number;
-  idBoard: string;
-}
-
-export interface Card {
-  id: string;
-  name: string;
-  closed: boolean;
-  idList: string;
-}
-
-export interface ChecklistItem {
-  id: string;
-  name: string;
-  nameData: {
-    emoji: Record<string, unknown>;
-  };
-  pos: number;
-  state: "incomplete" | "complete";
-  due: string | null;
-  dueReminder: number;
-  idMember: string | null;
-  idChecklist: string;
-}
-
-export interface Checklist {
-  id: string;
-  name: string;
-  idBoard: string;
-  idCard: string;
-  pos: number;
-  checkItems: ChecklistItem[];
-}
-
 const Boards = () => {
   const { data, error, isLoading, setData } = useFetchData<Board[] | null>(
     `members/me/boards?fields=name,id,closed`
   );
+  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
+    null
+  );
+
+  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+    disableButtonsReducer,
+    initialButtonsState
+  );
+  const { showCreateButton, showAllButtons } = state;
+
+  const setShowAllButtons = (disableButton: boolean) =>
+    dispatch({ type: ActionTypes.SHOW_ALL_BUTTONS, payload: disableButton });
+  
+  const setshowCreateButton = (disableButton: boolean) =>
+    dispatch({
+      type: ActionTypes.SHOW_CREATE_BUTTON,
+      payload: disableButton,
+    });
+
+  const navigate = useNavigate();
+  const errorToastShown = error || dataUpdatingError;
 
   const openBoards = useMemo(
     () => (data ? data.filter((board) => !board.closed) : null),
@@ -69,13 +54,6 @@ const Boards = () => {
     () => (data ? data.filter((board) => board.closed) : null),
     [data]
   );
-  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
-    null
-  );
-  const [createBoardButton, setCreateBoardButton] = useState(true);
-  const [buttonsDisbaled, setButtonsDisabled] = useState(false);
-  const navigate = useNavigate();
-  const errorToastShown = error || dataUpdatingError;
 
   useEffect(() => {
     document.title = "Your Boards";
@@ -107,8 +85,8 @@ const Boards = () => {
           <div className="py-3 h-fit flex md:justify-start items-start md:w-1/5 lg:w-1/6 w-1/4 bg-primary text-primary-foreground rounded-md overflow-y-hidden truncate">
             <CreatePopOver
               handleCreate={createBoard}
-              createButton={createBoardButton}
-              setCreateButton={setCreateBoardButton}
+              createButton={showCreateButton}
+              setCreateButton={setshowCreateButton}
               label="Board name"
               placeholder="Enter Board name"
               buttonText="Create new Board"
@@ -128,7 +106,7 @@ const Boards = () => {
       {closedBoards?.length !== 0 && (
         <div className="mt-10">
           <ClosedElementsPopUp<Board>
-            buttonsDisbaled={buttonsDisbaled}
+            buttonsDisbaled={showAllButtons}
             handleReopen={handleReopenBoard}
             handleDelete={handleDeleteBoard}
             ElementArray={closedBoards}
@@ -146,19 +124,19 @@ const Boards = () => {
     };
 
     try {
-      setCreateBoardButton(true);
+      setshowCreateButton(true);
       const response = await apiClient.post<Board>("/boards", null, { params });
       navigate(`/Boards/${response.data.id}`);
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setCreateBoardButton(false);
+      setshowCreateButton(false);
     }
   }
 
   async function handleDeleteBoard(boardId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const url = `boards/${boardId}`;
       const response = await deleteElement(url);
       if (response === 200) {
@@ -167,13 +145,13 @@ const Boards = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 
   async function handleReopenBoard(boardId: string) {
     try {
-      setButtonsDisabled(true);
+      setShowAllButtons(true);
       const response: Board = await updateData(`boards/${boardId}`, {
         closed: false,
       });
@@ -186,7 +164,7 @@ const Boards = () => {
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
-      setButtonsDisabled(false);
+      setShowAllButtons(false);
     }
   }
 };
