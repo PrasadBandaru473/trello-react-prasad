@@ -91,7 +91,7 @@ const Boards = () => {
               placeholder="Enter Board name"
               buttonText="Create new Board"
               children={
-                <div className="flex gap-2 px-3 items-center justify-center">
+                <div className="flex gap-2 px-3 items-center justify-center focus:border-none">
                   <Plus /> Create board
                 </div>
               }

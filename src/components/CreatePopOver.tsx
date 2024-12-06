@@ -5,8 +5,8 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Button } from "./ui/button";
-import { useRef, useState } from "react";
+// import { Button } from "./ui/button";
+import React, { useRef, useState } from "react";
 
 interface PopOverProps {
   handleCreate: (value: string) => void;
@@ -29,7 +29,7 @@ const CreatePopOver = ({
 }: PopOverProps) => {
   const createInputRef = useRef<HTMLInputElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  
+
   function handleInputChange() {
     if (createInputRef.current && createInputRef.current.value.length > 3) {
       setCreateButton(false);
@@ -38,7 +38,8 @@ const CreatePopOver = ({
     }
   }
 
-  function handleClick() {
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     if (createInputRef.current) {
       handleCreate(createInputRef.current.value);
       setIsOpen(false);
@@ -47,26 +48,36 @@ const CreatePopOver = ({
 
   return (
     <Popover open={isOpen} onOpenChange={() => isOpen && setIsOpen(!isOpen)}>
-      <PopoverTrigger onClick={() => setIsOpen(!isOpen)}>
+      <PopoverTrigger
+        onClick={() => setIsOpen(!isOpen)}
+        className="focus-visible:outline-none"
+      >
         {children}
       </PopoverTrigger>
-      <PopoverContent className="">
-        <Label htmlFor="cardTitle">{label}</Label>
-        <Input
-          id="cardTitle"
-          type="text"
-          placeholder={placeholder}
-          className="mt-1"
-          ref={createInputRef}
-          onChange={handleInputChange}
-        />
-        <Button
-          className="mt-5 w-full"
-          disabled={createButton}
-          onClick={handleClick}
-        >
-          {buttonText}
-        </Button>
+      <PopoverContent>
+        <form onSubmit={(e: React.FormEvent) => handleSubmit(e)}>
+          <Label htmlFor="cardTitle">{label}</Label>
+          <Input
+            id="cardTitle"
+            name="cardTitle"
+            type="text"
+            placeholder={placeholder}
+            className="mt-1 focus-visible:outline-none"
+            ref={createInputRef}
+            onChange={handleInputChange}
+            required
+            aria-label="Card Title"
+            aria-describedby="cardTitleDescription"
+          />
+
+          <Input
+            value={buttonText}
+            type="submit"
+            disabled={createButton}
+            className="mt-5 w-full bg-primary text-background cursor-pointer focus:outline-none"
+            aria-label="Submit Form"
+          />
+        </form>
       </PopoverContent>
     </Popover>
   );
