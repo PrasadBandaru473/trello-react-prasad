@@ -1,6 +1,8 @@
 import { FC, useState } from "react";
+import { Card, List } from "./Boards";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "./ui/button";
+import { ToastDestructive } from "./Toast";
 import useFetchData from "@/useFetchData";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
@@ -8,8 +10,6 @@ import ModifyName from "./ModifyName";
 import updateData from "../updateData";
 import SingleCard from "./SingleCard";
 import handleApiError from "@/HandleApiError";
-import { Card, List } from "./Boards";
-import { ToastDestructive } from "./Toast";
 import apiClient from "@/apiClient";
 
 interface ListProps {

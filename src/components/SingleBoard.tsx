@@ -43,23 +43,11 @@ const SingleBoard = () => {
   );
   const [buttonsDisbaled, setButtonsDisabled] = useState(false);
   const navigate = useNavigate();
-  const errorToastShown = error || dataUpdatingError;
+  const errorToastShown = error || dataUpdatingError || boardError;
 
   useEffect(() => {
     document.title = boardData ? boardData.name : "Unknown board";
   }, [boardData]);
-
-  if (error) {
-    return <div>Error occured: {error.message}</div>;
-  }
-
-  if (boardError) {
-    return <div>Error occured: {boardError.message}</div>;
-  }
-
-  if (dataUpdatingError) {
-    return <div>Error occured: {dataUpdatingError.message}</div>;
-  }
 
   return (
     <OpenCheckListPopUpProvider>

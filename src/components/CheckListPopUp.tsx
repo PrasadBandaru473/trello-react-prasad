@@ -11,10 +11,10 @@ import { useOpenCheckListPopUp } from "./CheckListPopProvider";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Checklist } from "./Boards";
+import { ToastDestructive } from "./Toast";
 import CheckList from "./CheckList";
 import useFetchData from "@/useFetchData";
 import Loading from "./Loading";
-import { ToastDestructive } from "./Toast";
 
 const CheckListPopUp = () => {
   const { isCheckListPopUpOpen, closeCheckListPopUp, activeCard, activeList } =

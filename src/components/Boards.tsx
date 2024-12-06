@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { ToastDestructive } from "./Toast";
 import Loading from "@/components/Loading";
 import useFetchData from "@/useFetchData";
 import CreatePopOver from "./CreatePopOver";
@@ -9,7 +10,6 @@ import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import updateData from "../updateData";
 import deleteElement from "../deleteElement";
 import handleApiError from "@/HandleApiError";
-import { ToastDestructive } from "./Toast";
 import apiClient from "@/apiClient";
 
 export interface Board {
@@ -55,6 +55,7 @@ export interface Checklist {
   pos: number;
   checkItems: ChecklistItem[];
 }
+
 const Boards = () => {
   const { data, error, isLoading, setData } = useFetchData<Board[] | null>(
     `members/me/boards?fields=name,id,closed`

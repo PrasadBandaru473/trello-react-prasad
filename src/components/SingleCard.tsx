@@ -1,11 +1,11 @@
 import { FC, useState } from "react";
 import { Pen } from "lucide-react";
-import updateData from "../updateData";
-import ModifyName from "./ModifyName";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
-import handleApiError from "@/HandleApiError";
 import { Card, List } from "./Boards";
 import { ToastDestructive } from "./Toast";
+import updateData from "../updateData";
+import ModifyName from "./ModifyName";
+import handleApiError from "@/HandleApiError";
 
 interface ListProps {
   card: Card;
