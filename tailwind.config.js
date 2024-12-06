@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 import tailwindcssAnimate from "tailwindcss-animate";
+import scrollbarHide from 'tailwind-scrollbar-hide'
 export const darkMode = ["class"];
 export const content = ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"];
 export const theme = {
@@ -53,4 +54,4 @@ export const theme = {
     },
   },
 };
-export const plugins = [tailwindcssAnimate];
+export const plugins = [tailwindcssAnimate,scrollbarHide];
