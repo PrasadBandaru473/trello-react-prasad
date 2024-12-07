@@ -1,12 +1,9 @@
-import { useState, useEffect, useMemo, useReducer, Reducer } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  ActionTypes,
   Board,
-  ButtonsAction,
-  ButtonsState,
+  customDispatch,
   disableButtonsReducer,
-  initialButtonsState,
   List,
 } from "../Interfaces";
 import { Skeleton } from "./ui/skeleton";
@@ -36,7 +33,29 @@ const SingleBoard = () => {
     error: boardError,
     isLoading: boardLoading,
   } = useFetchData<Board>(boardURL);
+
   const { data, error, isLoading, setData } = useFetchData<List[]>(ListURL);
+
+  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
+    null
+  );
+  const navigate = useNavigate();
+  const errorToastShown = error || dataUpdatingError || boardError;
+  
+  const [showCreateButton, dispatchCreateButton] = useReducer(
+    disableButtonsReducer,
+    true
+  );
+  const setshowCreateButton = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchCreateButton);
+
+  const [showAllButtons, dispatchAllButtons] = useReducer(
+    disableButtonsReducer,
+    false
+  );
+  const setShowAllButtons = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchAllButtons);
+  
   const openLists = useMemo(
     () => (data ? data.filter((list) => !list.closed) : null),
     [data]
@@ -45,23 +64,6 @@ const SingleBoard = () => {
     () => (data ? data.filter((list) => list.closed) : null),
     [data]
   );
-  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
-    disableButtonsReducer,
-    initialButtonsState
-  );
-  const { showCreateButton, showAllButtons } = state;
-  const setshowCreateButton = (disableButton: boolean) =>
-    dispatch({
-      type: ActionTypes.SHOW_CREATE_BUTTON,
-      payload: disableButton,
-    });
-  const setShowAllButtons = (disableButton: boolean) =>
-    dispatch({ type: ActionTypes.SHOW_ALL_BUTTONS, payload: disableButton });
-  const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
-    null
-  );
-  const navigate = useNavigate();
-  const errorToastShown = error || dataUpdatingError || boardError;
 
   useEffect(() => {
     document.title = boardData ? boardData.name : "Unknown board";

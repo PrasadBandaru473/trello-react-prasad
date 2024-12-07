@@ -1,11 +1,8 @@
-import { FC, Reducer, useReducer, useState } from "react";
+import { FC, useReducer, useState } from "react";
 import {
-  ActionTypes,
-  ButtonsAction,
-  ButtonsState,
   Card,
+  customDispatch,
   disableButtonsReducer,
-  initialButtonsState,
   List,
 } from "../Interfaces";
 import { Archive, Plus } from "lucide-react";
@@ -38,16 +35,12 @@ const SingleList: FC<ListProps> = ({
   );
   const errorToastShown = error || dataChangingError;
 
-  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+  const [showCreateButton, dispatchCreateButton] = useReducer(
     disableButtonsReducer,
-    initialButtonsState
+    true
   );
-  const { showCreateButton } = state;
   const setshowCreateButton = (disableButton: boolean) =>
-    dispatch({
-      type: ActionTypes.SHOW_CREATE_BUTTON,
-      payload: disableButton,
-    });
+    customDispatch(disableButton, dispatchCreateButton);
 
   return (
     <>

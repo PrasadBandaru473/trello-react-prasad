@@ -1,16 +1,13 @@
-import { Reducer, useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
+import {
+  disableButtonsReducer,
+  Board,
+  customDispatch,
+} from "../Interfaces";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { ToastDestructive } from "./Toast";
-import {
-  ActionTypes,
-  Board,
-  ButtonsAction,
-  ButtonsState,
-  disableButtonsReducer,
-  initialButtonsState,
-} from "../Interfaces";
 import Loading from "@/components/Loading";
 import useFetchData from "@/useFetchData";
 import CreatePopOver from "./CreatePopOver";
@@ -27,24 +24,22 @@ const Boards = () => {
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
-
-  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
-    disableButtonsReducer,
-    initialButtonsState
-  );
-  const { showCreateButton, showAllButtons } = state;
-
-  const setShowAllButtons = (disableButton: boolean) =>
-    dispatch({ type: ActionTypes.SHOW_ALL_BUTTONS, payload: disableButton });
-  
-  const setshowCreateButton = (disableButton: boolean) =>
-    dispatch({
-      type: ActionTypes.SHOW_CREATE_BUTTON,
-      payload: disableButton,
-    });
-
   const navigate = useNavigate();
   const errorToastShown = error || dataUpdatingError;
+
+  const [showCreateButton, dispatchCreateButton] = useReducer(
+    disableButtonsReducer,
+    true
+  );
+  const setshowCreateButton = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchCreateButton);
+
+  const [showAllButtons, dispatchAllButtons] = useReducer(
+    disableButtonsReducer,
+    false
+  );
+  const setShowAllButtons = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchAllButtons);
 
   const openBoards = useMemo(
     () => (data ? data.filter((board) => !board.closed) : null),

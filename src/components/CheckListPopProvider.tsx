@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, ReactNode, FC } from "react";
+import { customDispatch, disableButtonsReducer } from "@/Interfaces";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+  FC,
+  useReducer,
+} from "react";
 
 interface Card {
   id: string;
@@ -32,7 +40,13 @@ const OpenCheckListPopUpContext = createContext<
 export const OpenCheckListPopUpProvider: FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [isCheckListPopUpOpen, setCheckListPopUpOpen] = useState(false);
+  const [isCheckListPopUpOpen, dispatchCreateButton] = useReducer(
+    disableButtonsReducer,
+    false
+  );
+  const setCheckListPopUpOpen = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchCreateButton);
+
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [activeList, setActiveList] = useState<List | null>(null);
 
@@ -41,10 +55,12 @@ export const OpenCheckListPopUpProvider: FC<{ children: ReactNode }> = ({
     card: Card,
     list: List
   ) => {
-    e.stopPropagation();
-    setCheckListPopUpOpen(true);
-    setActiveCard(card);
-    setActiveList(list);
+    if (e.target instanceof HTMLDivElement) {
+      e.stopPropagation();
+      setCheckListPopUpOpen(true);
+      setActiveCard(card);
+      setActiveList(list);
+    }
   };
 
   const closeCheckListPopUp = () => {

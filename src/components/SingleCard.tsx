@@ -1,7 +1,12 @@
-import { FC, useState } from "react";
+import { FC, useReducer, useState } from "react";
 import { Pen } from "lucide-react";
 import { useOpenCheckListPopUp } from "./CheckListPopProvider";
-import { Card, List } from "../Interfaces";
+import {
+  Card,
+  customDispatch,
+  disableButtonsReducer,
+  List,
+} from "../Interfaces";
 import { ToastDestructive } from "./Toast";
 import updateData from "../updateData";
 import ModifyName from "./ModifyName";
@@ -13,16 +18,21 @@ interface ListProps {
 }
 
 const SingleCard: FC<ListProps> = ({ card, list }) => {
-  const [canModifyName, setCanModifyName] = useState(false);
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
+  const [canModifyName, dispatchCreateButton] = useReducer(
+    disableButtonsReducer,
+    false
+  );
+  const setCanModifyName = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchCreateButton);
   const { openCheckListPopUp } = useOpenCheckListPopUp();
   const errorToastShown = dataUpdatingError;
 
   return (
     <div
-      className={`flex items-center justify-between border-[1px] ${
+      className={`flex items-center justify-between border-[1px] cursor-pointer ${
         canModifyName && "border-primary"
       } hover:border-[1px] rounded-md hover:border-primary p-1 user-none`}
       onClick={(e) => openCheckListPopUp(e, card, list)}
@@ -38,7 +48,7 @@ const SingleCard: FC<ListProps> = ({ card, list }) => {
         children={
           <Pen
             size={16}
-            onClick={() => setCanModifyName((prev) => !prev)}
+            onClick={() => setCanModifyName(!canModifyName)}
             className="cursor-pointer"
           />
         }

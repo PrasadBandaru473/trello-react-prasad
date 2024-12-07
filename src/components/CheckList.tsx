@@ -1,13 +1,11 @@
 import {
-  ActionTypes,
-  ButtonsAction,
-  ButtonsState,
   Checklist,
   ChecklistItem,
+  ChecklistProps,
+  customDispatch,
   disableButtonsReducer,
-  initialButtonsState,
 } from "../Interfaces";
-import { FC, Reducer, useReducer, useState } from "react";
+import { FC, useReducer, useState } from "react";
 import { CircleCheckBig } from "lucide-react";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -21,13 +19,6 @@ import ModifyName from "./ModifyName";
 import handleApiError from "@/HandleApiError";
 import apiClient from "@/apiClient";
 
-interface ChecklistProps {
-  checkLists: Checklist[] | null;
-  setCheckLists: (checkList: Checklist[]) => void;
-  checkListPopUpCardId: string | undefined;
-  showCompletedItems: boolean;
-}
-
 const CheckList: FC<ChecklistProps> = ({
   checkLists,
   setCheckLists,
@@ -38,17 +29,12 @@ const CheckList: FC<ChecklistProps> = ({
     null
   );
   const errorToastShown = dataUpdatingError;
-
-  const [state, dispatch] = useReducer<Reducer<ButtonsState, ButtonsAction>>(
+  const [showCreateButton, dispatchCreateButton] = useReducer(
     disableButtonsReducer,
-    initialButtonsState
+    true
   );
-  const { showCreateButton } = state;
   const setshowCreateButton = (disableButton: boolean) =>
-    dispatch({
-      type: ActionTypes.SHOW_CREATE_BUTTON,
-      payload: disableButton,
-    });
+    customDispatch(disableButton, dispatchCreateButton);
 
   return !checkLists ? (
     <Loading />

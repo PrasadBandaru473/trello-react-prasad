@@ -5,8 +5,8 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-// import { Button } from "./ui/button";
-import React, { useRef, useState } from "react";
+import React, { useReducer, useRef } from "react";
+import { customDispatch, disableButtonsReducer } from "@/Interfaces";
 
 interface PopOverProps {
   handleCreate: (value: string) => void;
@@ -28,7 +28,13 @@ const CreatePopOver = ({
   children,
 }: PopOverProps) => {
   const createInputRef = useRef<HTMLInputElement | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+
+  const [isPopOverOpen, dispatchCreateButton] = useReducer(
+    disableButtonsReducer,
+    false
+  );
+  const setIsPopOverOpen = (disableButton: boolean) =>
+    customDispatch(disableButton, dispatchCreateButton);
 
   function handleInputChange() {
     if (createInputRef.current && createInputRef.current.value.length > 3) {
@@ -42,14 +48,17 @@ const CreatePopOver = ({
     e.preventDefault();
     if (createInputRef.current) {
       handleCreate(createInputRef.current.value);
-      setIsOpen(false);
+      setIsPopOverOpen(false);
     }
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={() => isOpen && setIsOpen(!isOpen)}>
+    <Popover
+      open={isPopOverOpen}
+      onOpenChange={() => isPopOverOpen && setIsPopOverOpen(!isPopOverOpen)}
+    >
       <PopoverTrigger
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsPopOverOpen(!isPopOverOpen)}
         className="focus-visible:outline-none"
       >
         {children}
