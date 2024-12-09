@@ -1,21 +1,18 @@
 import { FC, useReducer, useState } from "react";
-import {
-  Card,
-  customDispatch,
-  disableButtonsReducer,
-  List,
-} from "../Interfaces";
+import { customDispatch, disableButtonsReducer, List } from "../Interfaces";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { ToastDestructive } from "./Toast";
-import useFetchData from "@/useFetchData";
+import { useUpdateListNameMutation } from "./features/ListsApiSlice";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
-import updateData from "../updateData";
 import SingleCard from "./SingleCard";
 import handleApiError from "@/HandleApiError";
-import apiClient from "@/apiClient";
+import {
+  useCreateCardMutation,
+  useGetAllCardsQuery,
+} from "./features/CardsApiSlice";
 
 interface ListProps {
   list: List;
@@ -23,8 +20,12 @@ interface ListProps {
 }
 
 const SingleList: FC<ListProps> = ({ list, handleCloseList }) => {
-  const URL = `lists/${list.id}/cards?fields=id,name,idList,closed`;
-  const { data, error, isLoading, setData } = useFetchData<Card[]>(URL);
+  const { data, error, isLoading } = useGetAllCardsQuery({
+    listId: list.id,
+    type: "Cards",
+  });
+  const [createCard] = useCreateCardMutation();
+  const [updateListName] = useUpdateListNameMutation();
   const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
@@ -93,12 +94,7 @@ const SingleList: FC<ListProps> = ({ list, handleCloseList }) => {
     const url = `cards?name=${cardName}&idList=${list.id}&pos=bottom`;
     try {
       setshowCreateButton(true);
-      const response = await apiClient.post<Card>(url);
-      const createdList = response.data;
-      if (createdList) {
-        const newCard = [...(data ? data : []), response.data];
-        setData(newCard);
-      }
+      await createCard({ url: url, listId: list.id, type: "Cards" });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
@@ -108,9 +104,7 @@ const SingleList: FC<ListProps> = ({ list, handleCloseList }) => {
 
   async function handleListNameChange(inputValue: string) {
     try {
-      await updateData(`lists/${list.id}`, {
-        name: inputValue,
-      });
+      await updateListName({ listId: list.id, newName: inputValue });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     }

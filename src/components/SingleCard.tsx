@@ -8,9 +8,9 @@ import {
   List,
 } from "../Interfaces";
 import { ToastDestructive } from "./Toast";
-import updateData from "../updateData";
 import ModifyName from "./ModifyName";
 import handleApiError from "@/HandleApiError";
+import { useUpdateCardNameMutation } from "./features/CardsApiSlice";
 
 interface ListProps {
   card: Card;
@@ -18,6 +18,7 @@ interface ListProps {
 }
 
 const SingleCard: FC<ListProps> = ({ card, list }) => {
+  const [updateCardName] = useUpdateCardNameMutation();
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
@@ -58,14 +59,8 @@ const SingleCard: FC<ListProps> = ({ card, list }) => {
   );
 
   async function handleCardNameChange(inputValue: string) {
-    if (card.name === inputValue) {
-      setCanModifyName(false);
-      return;
-    }
     try {
-      await updateData(`cards/${card.id}`, {
-        name: inputValue,
-      });
+      await updateCardName({ cardId: card.id, newName: inputValue });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {

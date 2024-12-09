@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/rules-of-hooks */
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -12,36 +13,51 @@ import { Button } from "./ui/button";
 import { ToastDestructive } from "./Toast";
 import { OpenCheckListPopUpProvider } from "./CheckListPopProvider";
 import { Plus } from "lucide-react";
-import updateData from "../updateData";
+import {
+  useCreateListMutation,
+  useDeleteListMutation,
+  useGetAllListsQuery,
+  useToggleCloseListMutation,
+} from "./features/ListsApiSlice";
+import {
+  useToggleCloseBoardMutation,
+  useUpdateBoardNameMutation,
+} from "./features/BoardsApiSlice";
 import SingleList from "@/components/SingleList";
 import useFetchData from "@/useFetchData";
 import Loading from "./Loading";
 import CreatePopOver from "./CreatePopOver";
 import ModifyName from "./ModifyName";
 import ClosedElementsPopUp from "./ClosedElementsPopUp";
-import deleteElement from "../deleteElement";
 import CheckListPopUp from "./CheckListPopUp";
 import handleApiError from "@/HandleApiError";
-import apiClient from "@/apiClient";
 
 const SingleBoard = () => {
   const boardId = useParams().boardId;
-  const ListURL = `boards/${boardId}/lists?filter=all`;
+  if (!boardId) {
+    return <div>No Lists Available</div>;
+  }
   const boardURL = `boards/${boardId}?fields=name`;
   const {
     data: boardData,
     error: boardError,
     isLoading: boardLoading,
   } = useFetchData<Board>(boardURL);
-
-  const { data, error, isLoading, setData } = useFetchData<List[]>(ListURL);
-
+  const { data, error, isLoading } = useGetAllListsQuery({
+    boardId: boardId,
+    type: "Lists",
+  });
+  const [createList] = useCreateListMutation();
+  const [deleteList] = useDeleteListMutation();
+  const [closeList] = useToggleCloseListMutation();
+  const [closeBoard] = useToggleCloseBoardMutation();
+  const [updateBoardName] = useUpdateBoardNameMutation();
   const [dataUpdatingError, setDataUpdatingError] = useState<Error | null>(
     null
   );
   const navigate = useNavigate();
   const errorToastShown = error || dataUpdatingError || boardError;
-  
+
   const [showCreateButton, dispatchCreateButton] = useReducer(
     disableButtonsReducer,
     true
@@ -83,7 +99,7 @@ const SingleBoard = () => {
           {closedLists?.length !== 0 && (
             <div>
               <ClosedElementsPopUp<List>
-                handleReopen={handleReopenList}
+                handleReopen={(listId) => handleToggleCloseList(listId, false)}
                 handleDelete={handleDeleteList}
                 ElementArray={closedLists}
                 heading="Closed Lists"
@@ -101,7 +117,9 @@ const SingleBoard = () => {
                   <SingleList
                     key={list.id}
                     list={list}
-                    handleCloseList={handleCloseList}
+                    handleCloseList={(listId) =>
+                      handleToggleCloseList(listId, true)
+                    }
                   />
                 );
               })}
@@ -122,9 +140,7 @@ const SingleBoard = () => {
               />
             </div>
             <Separator className="my-5" />
-            <Button
-              onClick={() => boardId && handleCloseBoard(boardId)}
-            >
+            <Button onClick={() => handleCloseBoard(boardId)}>
               Close Board
             </Button>
           </div>
@@ -139,9 +155,11 @@ const SingleBoard = () => {
     const url = `boards/${boardId}/lists?name=${listName}&pos=bottom`;
     try {
       setshowCreateButton(true);
-      const response = await apiClient.post<List>(url);
-      const newLists = [...(data ? data : []), response.data];
-      setData(newLists);
+      await createList({
+        url: url,
+        boardId: boardId,
+        type: "Lists",
+      }).unwrap();
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     } finally {
@@ -149,68 +167,34 @@ const SingleBoard = () => {
     }
   }
 
-  async function handleCloseList(listId: string) {
+  async function handleToggleCloseList(listId: string, isClosed: boolean) {
     try {
-      const response = await updateData(`lists/${listId}`, {
-        closed: true,
-      });
-      if (response) {
-        const newData = data
-          ? [...data.map((list) => (listId === list.id ? response : list))]
-          : null;
-        setData(newData);
-      }
+      await closeList({ boardId: boardId, listId: listId, isClosed: isClosed });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
-    } 
+    }
   }
 
   async function handleDeleteList(listId: string) {
     try {
-      const url = `Lists/${listId}`;
-      const response = await deleteElement(url);
-      if (response === 200) {
-        setData(data ? data.filter((list) => listId !== list.id) : null);
-      }
+      await deleteList({ boardId: boardId, listId: listId });
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
-    } 
-  }
-
-  async function handleReopenList(listId: string) {
-    try {
-      const response = await updateData(`Lists/${listId}`, {
-        closed: false,
-      });
-      if (response) {
-        const newData = data
-          ? [...data.map((list) => (listId === list.id ? response : list))]
-          : null;
-        setData(newData);
-      }
-    } catch (error) {
-      handleApiError(error, setDataUpdatingError);
-    } 
-  }
-
-  async function handleCloseBoard(boardId: string) {
-    try {
-      const response = await updateData(`boards/${boardId}`, {
-        closed: true,
-      });
-      if (response) {
-        navigate("/");
-      }
-    } catch (error) {
-      handleApiError(error, setDataUpdatingError);
-    } 
+    }
   }
 
   async function handleBoardNameChange(inputValue: string) {
     try {
-      await updateData(`boards/${boardId}`, {
-        name: inputValue,
-      });
+      await updateBoardName({ boardId: boardId, newName: inputValue });
+    } catch (error) {
+      handleApiError(error, setDataUpdatingError);
+    }
+  }
+
+  async function handleCloseBoard(boardId: string) {
+    try {
+      await closeBoard({ boardId: boardId, isClosed: true });
+      navigate("/");
     } catch (error) {
       handleApiError(error, setDataUpdatingError);
     }

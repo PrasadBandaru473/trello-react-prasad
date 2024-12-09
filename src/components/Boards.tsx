@@ -9,16 +9,14 @@ import {
   useDeleteBoardMutation,
   useGetAllBoardsQuery,
   useToggleCloseBoardMutation,
-} from "./features/apiSlice";
+} from "./features/BoardsApiSlice";
 import Loading from "@/components/Loading";
 import CreatePopOver from "./CreatePopOver";
 import ClosedElementsPopUp from "./ClosedElementsPopUp";
 import handleApiError from "@/HandleApiError";
 
 const Boards = () => {
-  const { data, error, isLoading } = useGetAllBoardsQuery({
-    type: "Boards",
-  });
+  const { data, error, isLoading } = useGetAllBoardsQuery({ type: "Boards" });
 
   const [createBoard] = useCreateBoardMutation();
   const [deleteBoard] = useDeleteBoardMutation();
@@ -121,6 +119,7 @@ const Boards = () => {
       setshowCreateButton(false);
     }
   }
+  
   async function handleDeleteBoard(boardId: string) {
     try {
       setshowCreateButton(true);

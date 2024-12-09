@@ -43,10 +43,7 @@ export interface Checklist {
 }
 
 export interface ChecklistProps {
-  checkLists: Checklist[] | null;
-  setCheckLists: (checkList: Checklist[]) => void;
   checkListPopUpCardId: string | undefined;
-  showCompletedItems: boolean;
 }
 
 export interface State<T> {
@@ -62,7 +59,6 @@ export interface UseFetchDataResult<T> {
   setData: (newData: T | null) => void;
 }
 
-
 export enum FetchActionTypes {
   FETCH_START = "FETCH_START",
   FETCH_SUCCESS = "FETCH_SUCCESS",
@@ -76,14 +72,14 @@ export enum ButtonActionTypes {
 }
 
 export type ButtonsAction =
-| { type: ButtonActionTypes.ENABLE_BUTTON }
-| { type: ButtonActionTypes.DISABLE_BUTTON };
+  | { type: ButtonActionTypes.ENABLE_BUTTON }
+  | { type: ButtonActionTypes.DISABLE_BUTTON };
 
 export type FetchAction<T> =
-| { type: FetchActionTypes.FETCH_START }
-| { type: FetchActionTypes.FETCH_SUCCESS; payload: T }
-| { type: FetchActionTypes.FETCH_ERROR; payload: Error }
-| { type: FetchActionTypes.SET_DATA; payload: T | null };
+  | { type: FetchActionTypes.FETCH_START }
+  | { type: FetchActionTypes.FETCH_SUCCESS; payload: T }
+  | { type: FetchActionTypes.FETCH_ERROR; payload: Error }
+  | { type: FetchActionTypes.SET_DATA; payload: T | null };
 
 export function disableButtonsReducer(
   state: boolean,
@@ -99,8 +95,10 @@ export function disableButtonsReducer(
   }
 }
 
-
-export function dataReducer<T>(state: State<T>, action: FetchAction<T>): State<T> {
+export function dataReducer<T>(
+  state: State<T>,
+  action: FetchAction<T>
+): State<T> {
   switch (action.type) {
     case FetchActionTypes.FETCH_START:
       return { ...state, isLoading: true, error: null };

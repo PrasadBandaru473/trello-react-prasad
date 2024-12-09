@@ -1,15 +1,20 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { trelloApi } from "./components/features/apiSlice";
+import { BoardsApi } from "./components/features/BoardsApiSlice";
+import { ListsApi } from "./components/features/ListsApiSlice";
+import { CardsApi } from "./components/features/CardsApiSlice";
+import { ChecklistsApi } from "./components/features/ChecklistApiSlice";
 
 export default configureStore({
   reducer: {
-    [trelloApi.reducerPath]: trelloApi.reducer,
-    Boards: () => {},
-    Lists: () => {},
-    Cards: () => {},
-    Checklists: () => {},
-    CheckItems: () => {},
+    [BoardsApi.reducerPath]: BoardsApi.reducer,
+    [ListsApi.reducerPath]: ListsApi.reducer,
+    [CardsApi.reducerPath]: CardsApi.reducer,
+    [ChecklistsApi.reducerPath]: ChecklistsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(trelloApi.middleware),
+    getDefaultMiddleware()
+      .concat(BoardsApi.middleware)
+      .concat(ListsApi.middleware)
+      .concat(CardsApi.middleware)
+      .concat(ChecklistsApi.middleware),
 });

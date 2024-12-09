@@ -2,10 +2,10 @@ import { API_KEY, TOKEN } from "@/apiClient";
 import { Board } from "@/Interfaces";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
-type EntityType = "Boards" | "Lists";
+type EntityType = "Boards";
 
-export const trelloApi = createApi({
-  reducerPath: "trelloApi",
+export const BoardsApi = createApi({
+  reducerPath: "boardsApi",
   baseQuery: fetchBaseQuery({
     baseUrl: "https://api.trello.com/1/",
   }),
@@ -13,8 +13,13 @@ export const trelloApi = createApi({
 
   endpoints: (builder) => ({
     getAllBoards: builder.query<Board[], { type: EntityType }>({
-      query: () =>
-        `members/me/boards?fields=name,id,closed&key=${API_KEY}&token=${TOKEN}`,
+      query: () => ({
+        url: `members/me/boards?fields=name,id,closed`,
+        params: {
+          key: API_KEY,
+          token: TOKEN,
+        },
+      }),
     }),
 
     createBoard: builder.mutation<
@@ -47,7 +52,7 @@ export const trelloApi = createApi({
         try {
           const { data } = await queryFulfilled;
           dispatch(
-            trelloApi.util.updateQueryData(
+            BoardsApi.util.updateQueryData(
               "getAllBoards",
               {
                 type: "Boards",
@@ -75,13 +80,13 @@ export const trelloApi = createApi({
 
       async onQueryStarted(boardId, { dispatch, queryFulfilled }) {
         const patchResult = dispatch(
-          trelloApi.util.updateQueryData(
+          BoardsApi.util.updateQueryData(
             "getAllBoards",
             { type: "Boards" },
             (draft) => {
               const index = draft?.findIndex((board) => board.id === boardId);
               console.log(index);
-              if (index && index > -1) {
+              if (index >= 0) {
                 draft?.splice(index, 1);
               }
             }
@@ -117,7 +122,7 @@ export const trelloApi = createApi({
         { dispatch, queryFulfilled }
       ) {
         const patchResult = dispatch(
-          trelloApi.util.updateQueryData(
+          BoardsApi.util.updateQueryData(
             "getAllBoards",
             { type: "Boards" },
             (draft) => {
@@ -136,6 +141,24 @@ export const trelloApi = createApi({
         }
       },
     }),
+
+    updateBoardName: builder.mutation({
+      query: ({
+        boardId,
+        newName,
+      }: {
+        boardId: string | undefined;
+        newName: string;
+      }) => ({
+        url: `boards/${boardId}`,
+        method: "PUT",
+        params: {
+          name: newName,
+          key: API_KEY,
+          token: TOKEN,
+        },
+      }),
+    }),
   }),
 });
 
@@ -144,4 +167,5 @@ export const {
   useCreateBoardMutation,
   useDeleteBoardMutation,
   useToggleCloseBoardMutation,
-} = trelloApi;
+  useUpdateBoardNameMutation,
+} = BoardsApi;
