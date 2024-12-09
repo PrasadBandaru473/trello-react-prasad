@@ -16,7 +16,6 @@ interface HasId {
 }
 
 interface ClosedElementsPopUpProps<T extends HasId> {
-  buttonsDisbaled: boolean;
   handleReopen: (id: string) => void;
   handleDelete: (id: string) => void;
   ElementArray: T[] | null;
@@ -24,7 +23,6 @@ interface ClosedElementsPopUpProps<T extends HasId> {
 }
 
 const ClosedElementsPopUp = <T extends HasId>({
-  buttonsDisbaled,
   handleReopen,
   handleDelete,
   ElementArray,
@@ -43,7 +41,7 @@ const ClosedElementsPopUp = <T extends HasId>({
                 <Clipboard />
                 <h2>{heading}</h2>
               </div>
-              <AlertDialogCancel disabled={buttonsDisbaled}>
+              <AlertDialogCancel>
                 <X />
               </AlertDialogCancel>
             </div>
@@ -59,7 +57,6 @@ const ClosedElementsPopUp = <T extends HasId>({
               <div className="flex gap-2">
                 <Button
                   variant={"outline"}
-                  disabled={buttonsDisbaled}
                   onClick={() => handleReopen(element.id)}
                 >
                   Reopen
@@ -67,7 +64,6 @@ const ClosedElementsPopUp = <T extends HasId>({
                 <Button
                   variant={"destructive"}
                   onClick={() => handleDelete(element.id)}
-                  disabled={buttonsDisbaled}
                 >
                   Delete
                 </Button>

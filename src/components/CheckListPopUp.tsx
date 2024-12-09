@@ -37,7 +37,6 @@ const CheckListPopUp = () => {
     setData: setCheckLists,
   } = useFetchData<Checklist[] | null>(activeCard?.id ? checkListsURL : null);
   const errorToastShown = checkListError;
-  console.log("checklist", isCheckListPopUpOpen);
   return (
     <AlertDialog open={isCheckListPopUpOpen}>
       <AlertDialogContent className="select-none mt-40 !max-h-[80%] overflow-y-scroll scrollbar-hide">

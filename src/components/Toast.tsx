@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { SerializedError } from "@reduxjs/toolkit";
 interface ToastDestructiveProps {
-  errorMessage: Error | null;
+  errorMessage: Error | null | FetchBaseQueryError | SerializedError;
 }
 
 export function ToastDestructive({ errorMessage }: ToastDestructiveProps) {
@@ -11,7 +13,8 @@ export function ToastDestructive({ errorMessage }: ToastDestructiveProps) {
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: errorMessage.message,
+        description:
+          errorMessage instanceof Error ? errorMessage.message : "Unkown Error",
       });
     }
   }, [errorMessage, toast]);

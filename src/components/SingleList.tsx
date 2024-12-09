@@ -20,14 +20,9 @@ import apiClient from "@/apiClient";
 interface ListProps {
   list: List;
   handleCloseList: (id: string) => void;
-  buttonsDisbaled: boolean;
 }
 
-const SingleList: FC<ListProps> = ({
-  list,
-  handleCloseList,
-  buttonsDisbaled,
-}) => {
+const SingleList: FC<ListProps> = ({ list, handleCloseList }) => {
   const URL = `lists/${list.id}/cards?fields=id,name,idList,closed`;
   const { data, error, isLoading, setData } = useFetchData<Card[]>(URL);
   const [dataChangingError, setDataUpdatingError] = useState<Error | null>(
@@ -61,7 +56,6 @@ const SingleList: FC<ListProps> = ({
               variant={"default"}
               className="p-3"
               onClick={() => handleCloseList(list.id)}
-              disabled={buttonsDisbaled}
             >
               <Archive size={16} />
             </Button>
