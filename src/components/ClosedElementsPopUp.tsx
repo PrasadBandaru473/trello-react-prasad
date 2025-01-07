@@ -35,7 +35,7 @@ const ClosedElementsPopUp = <T extends HasId>({
       <AlertDialogTrigger className="bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 rounded-md">
         {heading}
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="select-none mt-40 !max-h-[80%] overflow-y-scroll scrollbar-hide">
         <AlertDialogHeader>
           <AlertDialogTitle>
             <div className="flex justify-between items-center">
@@ -43,7 +43,7 @@ const ClosedElementsPopUp = <T extends HasId>({
                 <Clipboard />
                 <h2>{heading}</h2>
               </div>
-              <AlertDialogCancel disabled={buttonsDisbaled}>
+              <AlertDialogCancel>
                 <X />
               </AlertDialogCancel>
             </div>
@@ -59,8 +59,8 @@ const ClosedElementsPopUp = <T extends HasId>({
               <div className="flex gap-2">
                 <Button
                   variant={"outline"}
-                  disabled={buttonsDisbaled}
                   onClick={() => handleReopen(element.id)}
+                  disabled={buttonsDisbaled}
                 >
                   Reopen
                 </Button>
