@@ -1,50 +1,31 @@
-# React + TypeScript + Vite
+# Trello clone
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A Trello board client built on the Trello REST API: create and delete boards, lists and cards,
+add checklists with progress, and switch between light and dark theme.
 
-Currently, two official plugins are available:
+Built with React, TypeScript, React Router, Tailwind CSS and shadcn/ui on Vite. The `reduxToolkit`
+and `useReducer` branches hold the same app with different state management.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run locally
 
-## Expanding the ESLint configuration
+Requires Node.js 20 or newer and a Trello account.
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+1. Get an API key and a token from https://trello.com/power-ups/admin.
+2. Copy `.env.example` to `.env.local` and fill in both values. `.env.local` is git-ignored.
+3. Start the app:
 
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm install
+npm run dev      # http://localhost:5173
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+## About the key and token
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+This app has no backend, so the key and token are bundled into the built JavaScript. Anyone who
+opens a deployed copy can read them and use that Trello account. Only deploy it with a token from
+an account that holds nothing private.
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
+## Deploy
+
+`.github/workflows/pages.yml` publishes to GitHub Pages when run by hand from the Actions tab. It
+reads `VITE_TRELLO_API_KEY` and `VITE_TRELLO_TOKEN` from the repository's Actions secrets.

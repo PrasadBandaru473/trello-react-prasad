@@ -7,7 +7,7 @@ import "./index.css";
 import App from "./App";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
         <App />
         <Toaster />
