@@ -28,4 +28,4 @@ an account that holds nothing private.
 ## Deploy
 
 `.github/workflows/pages.yml` publishes to GitHub Pages when run by hand from the Actions tab. It
-reads `VITE_TRELLO_API_KEY` and `VITE_TRELLO_TOKEN` from the repository's Actions secrets.
+reads the `VITE_TRELLO_API_KEY` and `VITE_TRELLO_TOKEN_1` Actions secrets.

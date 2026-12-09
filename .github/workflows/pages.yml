@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
 # Run by hand from the Actions tab. Needs the repository secrets
-# VITE_TRELLO_API_KEY and VITE_TRELLO_TOKEN.
+# VITE_TRELLO_API_KEY and VITE_TRELLO_TOKEN_1.
 on:
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
       - run: npx tsc -b && npx vite build --base=/trello-react-prasad/
         env:
           VITE_TRELLO_API_KEY: ${{ secrets.VITE_TRELLO_API_KEY }}
-          VITE_TRELLO_TOKEN: ${{ secrets.VITE_TRELLO_TOKEN }}
+          VITE_TRELLO_TOKEN: ${{ secrets.VITE_TRELLO_TOKEN_1 }}
       # GitHub Pages serves 404.html for unknown paths, so deep links load the app
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v5
