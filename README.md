@@ -3,6 +3,9 @@
 A Trello board client built on the Trello REST API: create and delete boards, lists and cards,
 add checklists with progress, and switch between light and dark theme.
 
+**Live demo:** https://prasadbandaru473.github.io/trello-react-prasad/ (a shared test account: anyone can
+add or delete boards there).
+
 Built with React, TypeScript, React Router, Tailwind CSS and shadcn/ui on Vite. The `reduxToolkit`
 and `useReducer` branches hold the same app with different state management.
 
